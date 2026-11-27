@@ -1,6 +1,6 @@
 # GitLab 技术文章写作指南与参考模板
 
-> 本文档说明如何将 [项目工作实施手册](./IMPLEMENTATION_MANUAL.md) 转化为一篇高可读性、适合团队沉淀或技术分享的 **GitLab 文章**（适用于 GitLab Wiki、GitLab Pages 博客、或项目深度技术文档）。
+> 本文档说明如何将 [01. 结构设计规划](./01-ARCHITECTURE-DESIGN.md)、[02. 一级规划与实施](./02-IMPLEMENTATION-PLAN.md)、[03. 检查验收文档](./03-ACCEPTANCE-CHECKLIST.md) 与 [04. 问题复盘与避坑指南](./04-TROUBLESHOOTING-AND-LESSONS.md) 转化为一篇高可读性、适合团队沉淀或技术分享的 **GitLab 文章**（适用于 GitLab Wiki、GitLab Pages 博客、或项目深度技术文档）。
 
 ---
 
@@ -12,7 +12,7 @@
 | :--- | :--- | :--- | :--- |
 | **仓库 `README.md`** | 协作者 / 新人 / 未来的自己 | 5 分钟看懂这是什么、怎么跑起来 | 一句话定位 + Mermaid 架构图 + 硬件门槛 + 快速启动入口 + 链接到实施手册 |
 | **GitLab Wiki / 工程文章** | 团队研发 / 技术评审 / 技术读者 | 看懂 **为什么这么设计**、踩了什么坑、怎么验证 | **决策复盘 + 架构取舍 + 关键防坑机制 + M1–M5 验收标准**（重点推荐按此体裁写“文章”） |
-| **`docs/IMPLEMENTATION_MANUAL.md`** | 一线实施人（执行手册） | 照着复制命令、脚本和配置就能落地 | 完整 Bash/Python 脚本、目录树、参数明细与排障步骤 |
+| **`docs/01`–`04` 核心工程文档** | 一线实施人 / 审校人 | 结构、实施、验收、避坑各司其职 | 完整体系（架构规划 / 实施 SOP / DoD 检查表 / 问题复盘） |
 
 > **核心原则**：**GitLab 文章不要写成“命令大全”**。把大段脚本和安装步骤留在实施手册里，文章正文用**“问题 → 取舍 → 机制 → 验收证据”**来叙事，代码只贴 10–20 行最核心的逻辑骨架，其余通过相对路径链接过去。
 
@@ -44,7 +44,7 @@
    - 贴入 GitLab Task List（`- [ ]`），方便直接在 GitLab 中追踪落地进度。
 6. **实测记录与已验证边界（留白区，随执行补齐）**：
    - 明确区分“方案预设/社区参考值”与“本机实际跑出来的数据”（例如 M1 实测耗时与 RSS、M5 夜间 24 镜耗时曲线），避免把预期值写成已测结果。
-7. **参考资料与工程入口**：链接回仓库的 `docs/IMPLEMENTATION_MANUAL.md` 及各上游 GitHub 仓库。
+7. **参考资料与工程入口**：链接回仓库的 `docs/01`–`04` 系列文档及各上游 GitHub 仓库。
 
 ---
 
@@ -53,7 +53,7 @@
 1. **Mermaid 流程图 / 时序图**：GitLab 原生渲染 ```` ```mermaid ```` 代码块，非常适合画“阶段 A 人工审核 ➔ 清场 ➔ 阶段 B 夜间串行”的状态流。
 2. **折叠块（`<details>`）**：若必须在文章中放脚本（如 `verify_m1.sh` 或 `verify_m2.py`），用 HTML `<details><summary>点击展开完整脚本</summary>...</details>` 收起，保证正文阅读流畅。
 3. **任务清单（Task Lists）**：使用 `- [ ] M1：...` 在 GitLab Wiki / Issue 中形成可勾选进度条。
-4. **文档内链**：用相对路径链接仓库文件（如 `[实施手册](./docs/IMPLEMENTATION_MANUAL.md)`），确保代码更新与文章解耦。
+4. **文档内链**：用相对路径链接仓库文件（如 `[实施规划](./docs/02-IMPLEMENTATION-PLAN.md)`、`[验收清单](./docs/03-ACCEPTANCE-CHECKLIST.md)`、`[避坑指南](./docs/04-TROUBLESHOOTING-AND-LESSONS.md)`），确保代码更新与文章解耦。
 
 ---
 
@@ -63,7 +63,7 @@
 # 在 64GB M5 Max 上搭建纯本地 AI 视频工厂：架构取舍与防 OOM 实践
 
 > **TL;DR**：基于 `h3-metal` + `wild-h3c-comfyui` + `lumenx-comfyui` 二开，在 Apple M5 Max（64GB）上搭建全离线视频流水线，通过“480p 生成 + 本地超分 + 阶段内存清场 + 三模具路由”，实现科普、漫剧与少儿动画的无人值守夜间生产。  
-> 详细安装命令与全量脚本见：[项目工作实施手册](./docs/IMPLEMENTATION_MANUAL.md)
+> 详细规划与脚本见：[01 结构规划](./docs/01-ARCHITECTURE-DESIGN.md) · [02 实施计划](./docs/02-IMPLEMENTATION-PLAN.md) · [03 验收清单](./docs/03-ACCEPTANCE-CHECKLIST.md) · [04 避坑指南](./docs/04-TROUBLESHOOTING-AND-LESSONS.md)
 
 ## 一、我们要解决什么问题？
 
