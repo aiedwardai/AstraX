@@ -1,0 +1,19 @@
+{
+  "image_character": "workflows/flux_character_api.json",
+  "image_keyframe": "workflows/flux_keyframe_api.json",
+  "video_fasth3": "workflows/h3_fasth3_api.json",
+  "video_ref2va": "workflows/h3_ref2va_api.json",
+  "node_map": {
+    "video_ref2va": {
+      "prompt_node_id": "10",
+      "ref_image_node_ids": ["11", "12", "13"],
+      "frames_node_id": "10",
+      "seed_node_id": "10"
+    },
+    "video_fasth3": {
+      "prompt_node_id": "10",
+      "frames_node_id": "10",
+      "seed_node_id": "10"
+    }
+  }
+}

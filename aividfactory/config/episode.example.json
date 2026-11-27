@@ -1,0 +1,36 @@
+{
+  "episode_id": "kids_ep01_sunny_forest",
+  "mold": "kids",
+  "fps": 24,
+  "resolution": "1920x1080",
+  "characters": [
+    {
+      "id": "duckling",
+      "voice_id": "kids_duck_zh",
+      "ref_images": [
+        "assets/characters/duckling_front.png",
+        "assets/characters/duckling_side.png"
+      ]
+    }
+  ],
+  "shots": [
+    {
+      "id": "shot_01",
+      "render_type": "h3_ref2va",
+      "character_ids": ["duckling"],
+      "prompt": "A cute 3D clay style little yellow duck walking happily in a sunny green forest, vibrant colors, soft daylight, gentle footsteps and birds chirping.",
+      "dialogue": "早上好，小森林！今天我们去找一颗会发光的松果吧。",
+      "seed": 101,
+      "chain_prev_frame": false
+    },
+    {
+      "id": "shot_02",
+      "render_type": "h3_ref2va",
+      "character_ids": ["duckling"],
+      "prompt": "Close-up of the cute 3D clay yellow duck looking curiously under a mossy oak tree, warm morning sunbeams.",
+      "dialogue": "咦，树洞旁边好像有什么东西在闪闪发亮呢！",
+      "seed": 102,
+      "chain_prev_frame": true
+    }
+  ]
+}

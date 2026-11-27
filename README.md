@@ -37,6 +37,7 @@
 - `profiles/coding-lean-openwebui/` — **可选**：把 Qwen Code 编码 Agent 接到本栈 `:8000` 端点的 Coding-Lean 画像示例。
 - `benchmarks/RESULTS.md` — OCR 调优实测与 27B 吞吐规划估算。
 - `monitor/` — 回环只读监控器（**已实装**：纯标准库、仅回环、只读，见 [`monitor/README.md`](./monitor/README.md)）。
+- `aividfactory/` — Apple Silicon（M5 Max / 64GB）纯本地 AI 视频工厂子项目（`h3-metal` + ComfyUI + `lumenx-comfyui` 二开架构、M1–M5 实施手册、验收脚本与三模具路由工具，见 [`aividfactory/README.md`](./aividfactory/README.md)）。
 - `CONTRIBUTING.md` — 贡献指南（本地校验、无密钥原则）。
 - `README.en.md` — English version.
 

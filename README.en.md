@@ -33,6 +33,7 @@ The only machine tested in practice is a **Mac Studio (Mac17,14) / Apple M5 Max 
 - `profiles/coding-lean-openwebui/` — **optional**: a Coding-Lean profile example wiring the Qwen Code coding agent to this stack's `:8000` endpoint.
 - `benchmarks/RESULTS.md` — OCR tuning measurements and 27B throughput planning estimates.
 - `monitor/` — **implemented** loopback read-only monitor (pure stdlib, loopback-only, read-only).
+- `aividfactory/` — pure-local AI Video Factory subproject for Apple Silicon (M5 Max / 64GB), combining `h3-metal`, ComfyUI, and `lumenx-comfyui` with M1–M5 SOPs, verification scripts, and three-mold routing tools (see [`aividfactory/README.en.md`](./aividfactory/README.en.md)).
 - `CONTRIBUTING.md` — contribution guidelines.
 
 ## Quick Start

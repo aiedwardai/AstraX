@@ -1,0 +1,45 @@
+# Environment & secrets
+.env
+.env.*
+!.env.example
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+.pytest_cache/
+*.egg-info/
+dist/
+build/
+
+# Node / Remotion / Frontend
+node_modules/
+.next/
+out/
+
+# Local AI Factory runtime directories & large weights
+h3-metal/
+ComfyUI/
+lumenx-comfyui/
+MiniMax-H3/
+models/
+m1_verify_out/
+logs/
+outputs/
+queue_state.json
+
+# Media artifacts
+*.mp4
+*.mov
+*.mkv
+*.wav
+*.mp3
+*.png
+*.jpg
+*.jpeg
+*.webp
+
+# macOS
+.DS_Store
