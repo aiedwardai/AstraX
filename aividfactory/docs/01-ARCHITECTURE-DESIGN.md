@@ -12,7 +12,7 @@
 | **硬件平台** | Apple Silicon（参考配置：M5 Max / 64GB 统一内存） | 纯本地离线运行，无云端推理依赖 |
 | **生成分辨率** | 原生 480p（`768×448` / `480×864`）+ 本地超分至 1080p | 兼顾推理速度、64GB 内存红线与最终成片观感 |
 | **目标产能** | 日产 **2–5 分钟** 1080p 成片（科普线可达 **5–10 分钟**） | 结合 4 步蒸馏（FastH3）与夜间无人值守队列 |
-| **磁盘预算** | **140–160 GB** 内置高速 SSD（含模型与缓存） | `Ref2VA` + `FastH3-4step` 软链接去重方案（保留 `FL2VA` 主干约 195 GB） |
+| **磁盘预算** | **~261 GB** 内置高速 SSD（三模式完整去重方案） | 必装 `FL2VA/*`（~134 GB）+ `Ref2VA/transformer/*`（~62 GB，共享组件软链接省 ~72 GB）+ `FastH3-4step/transformer/*`（~65 GB） |
 | **覆盖形态** | 科普视频 / 漫剧短剧 / 少儿动画 | 一套底座支撑三种可插拔业务模具 |
 
 ---
@@ -105,7 +105,7 @@ aividfactory/
 | 路径 | 内容 | 预估空间 | 备注 |
 | :--- | :--- | :--- | :--- |
 | `h3-metal/` | 编译后的 `./h3` 与 `h3_shaders.metal` | < 100 MB | 不可单独移走 `./h3` |
-| `h3-metal/MiniMax-H3/Ref2VA/` | 共享组件（~62 GB）+ Ref2VA 主干（~66 GB） | ~128 GB | 角色一致性主用权重 |
-| `h3-metal/MiniMax-H3/FastH3-4step/` | FastH3 4 步蒸馏 `transformer/` | ~33–66 GB | 4 步极速 T2VA |
-| `h3-metal/MiniMax-H3/FL2VA/` | 共享组件软链接 + 可选 FL2VA 主干 | 按需（+~66 GB） | 默认不下载主干，只建软链接占位 |
+| `h3-metal/MiniMax-H3/FL2VA/` | 共享组件（~72.4 GB）+ FL2VA 主干（~61.7 GB） | ~134.2 GB | `h3.c` 强制底座（必下） |
+| `h3-metal/MiniMax-H3/Ref2VA/` | Ref2VA 主干（~61.7 GB）+ 软链接复用 `FL2VA` 共享组件 | ~61.7 GB | 角色一致性参考权重（省 ~72.4 GB） |
+| `h3-metal/MiniMax-H3/FastH3-4step/` | FastH3 4 步蒸馏 `transformer/` | ~65.3 GB | 4 步极速 T2VA |
 | `ComfyUI/` & `lumenx-comfyui/` | ComfyUI（含 `wild-h3c-comfyui`）与工作台 | ~10–15 GB | 含 Python/Node 依赖 |

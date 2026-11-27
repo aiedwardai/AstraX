@@ -41,9 +41,13 @@
 - **根因**：MiniMax H3 拆分为 `FL2VA`（首尾帧）和 `Ref2VA`（多模态参考）两套权重，单次生成不能混用。
 - **解决方案**：多镜头连贯统一采用 **固定 `Ref2VA` 角色定妆照组 + 上一镜提取的末帧作为下一镜的 `--ref-image`**（`extract_last_frame()`）。
 
-### 问题 6：双版本权重重复下载撑爆硬盘（~195GB → 140GB）
-- **现象**：同时下载 `Ref2VA` 和 `FL2VA` 全量包，导致文本编码器、Tokenizer、Video/Audio VAE 重复占用约 62GB 空间。
-- **解决方案**：只下载 `Ref2VA/*` 与 `FastH3-4step/transformer/*`；若确需 `FL2VA`，仅下 `FL2VA/transformer/*`，其余共享组件通过 `ln -s ../Ref2VA/$item` 软链接去重。
+### 问题 6：双版本权重重复下载且软链接方向写反（实测源码纠偏）
+- **现象**：原方案规划只下载 `Ref2VA/*` 并向 `FL2VA` 建软链接（且忽略 `FL2VA/transformer`）；或全量下载整个 HuggingFace 仓库（`MiniMax-H3` 完整版含顶层副本达 464GB + `FastH3` 138GB）。
+- **根因**：查阅 `h3-metal/h3.c` 源码 `h3_load_dir()` 发现，引擎**强制校验** `FL2VA/transformer/config.json`、`FL2VA/tokenizer/tokenizer.json`、`FL2VA/text_encoder`、`FL2VA/video_vae/source`、`FL2VA/audio_vae`，而把 `Ref2VA` 视为可选目录；并且 `video_vae` 权重实际位于 `FL2VA/video_vae/source/` 下。
+- **解决方案**：
+  1. 必须以 `FL2VA/*`（~134 GiB）为底座下载；
+  2. `Ref2VA` 仅下载 `Ref2VA/transformer/*`（~62 GiB），其余 `text_encoder`、`tokenizer`、`processor`、`video_vae`、`audio_vae`、`model_index.json` 反向软链接到 `../FL2VA/$item`（省 ~72 GiB）；
+  3. `FastH3` 仅下载 `transformer/*`（~65 GiB）到 `FastH3-4step/`，总占用压至 ~261 GiB；同时注意 `h3.c` 明确禁止 `--fasth3` 与 `--ref-image` 混用。
 
 ### 问题 7：单独拷贝 `./h3` 二进制导致运行时找不到着色器崩溃
 - **现象**：编译出 `./h3` 后若把它单独挪到 `/usr/local/bin/` 或其他目录执行，启动即报错。
@@ -83,6 +87,39 @@
 - **解决方案**：
   1. 推送前强制全量扫描敏感正则（真实用户名目录、内网 IP、GitHub PAT / API Key 前缀等），任何测试 Token 使用后立即吊销；
   2. 在验收文档中专设“本机实测数据记录表”，严格区分“参考指标/红线”与“本机实测结果”。
+
+### 问题 13：`lumenx-comfyui` 与 `wild-h3c-comfyui` 上游接口差异（源码排查发现）
+- **现象**：原方案假设 `lumenx-comfyui` 直接调原生 ComfyUI `/prompt` 接口，且假设 `wild-h3c-comfyui` 原生自带 `--fasth3` 勾选框与多独立 `LoadImage` 槽位。
+- **根因**：阅读上游源码发现：
+  1. `lumenx-comfyui/src/models/comfyui_client.py` 实际对接的是 ZEALMAN 面板接口（`/api/workflow/generate` 等），且 `.env` 变量名为 `LLM_MODEL_NAME`；
+  2. `wild-h3c-comfyui/nodes.py` 面向 `antirez/h3.c` 封装，通过同目录 `config.json` 配置路径，`ref_images` 为单个 batch `IMAGE` 输入，且暂未暴露 `h3-metal` 专属的 `--fasth3` / `--use-int8-row-fc2` 参数及 `H3_VAE_BF16=1`。
+- **解决方案**：M2 中启动 ComfyUI 时注入 `H3_VAE_BF16=1` 并按需给 `wild-h3c-comfyui` 补充 `--fasth3`/`--use-int8-row-fc2` 选项；M3 中用原生 `/prompt` + `/history` + `/upload/image` + `/free` 适配器替换 `lumenx-comfyui` 的 ZEALMAN 客户端实现。
+
+### 问题 14：macOS 静态 `ffmpeg` / `libass` 烧录中文字幕报 `PingFangUI.ttc` 无权限
+- **发生阶段**：M4（后期字幕烧录）
+- **现象与日志**：`[Parsed_ass] Error opening font: '/System/Library/PrivateFrameworks/FontServices.framework/Resources/Reserved/PingFangUI.ttc'`，中文字形回退失败变成方框/缺失。
+- **根本原因**：新版 macOS 将 `PingFang` 放入系统受保护的 `FontServices/Reserved` 目录，独立静态编译的 `ffmpeg` (`libass`) 无法直接读取。
+- **解决方案**：在 ASS 样式中使用可公开读取的系统字体 `STHeiti`，并在 [master_render.sh](../scripts/master_render.sh) 中于 Darwin 系统自动附加 `:fontsdir=/System/Library/Fonts`。
+- **防再犯措施**：每次新环境首次烧录字幕时抽帧实检汉字显示，`blackdetect` 与抽帧并行核验。
+
+### 问题 15：`realesrgan-ncnn-vulkan` 经软链接调用时触发 `Segmentation fault: 11`
+- **发生阶段**：M4（动漫超分批处理）
+- **现象与日志**：通过 `~/.local/bin/realesrgan-ncnn-vulkan` 软链接执行时，`-m` 指向 `~/.local/bin/models`（不存在）引发段错误退出码 `139`。
+- **根本原因**：`command -v` 仅返回软链接路径而非真实目录，`realesrgan-ncnn-vulkan` 在模型目录缺失时未优雅报错而直接崩溃。
+- **解决方案**：在 [upscale_realesrgan.sh](../scripts/upscale_realesrgan.sh) 中加入 `while [ -L "$BIN_PATH" ]` 递归解析符号链接，定位真实安装目录下的 `models/`。
+- **防再犯措施**：命令行封装脚本若推算相对资源目录，必须先解引用软链接并校验目录存在。
+
+### 问题 16：本地 Qwen3 思维标签与 Remotion 无头浏览器/黑屏误报坑
+- **发生阶段**：M3 / M5
+- **现象与日志**：
+  1. `qwen3:14b` 返回内容携带 `<think>...</think>` 块导致剧本 JSON 解析偶发失败；
+  2. Remotion 首次渲染尝试在线下载 Chrome Headless Shell（违反离线策略），且短文案深黑卡片会误触 `blackdetect=pix_th=0.10`；
+  3. 30 秒带自然停顿对白的整片使用 `loudnorm=I=-16` 时综合响度易落至 `-16.7 LUFS`（略低于 `-16 LUFS` 红线）。
+- **解决方案**：
+  1. 在 `LLMAdapter.chat` 用正则提前剥离 `<think>.*?</think>`；
+  2. [night_worker.py](../src/aividfactory/night_worker.py) 对 Remotion 自动注入 `--browser-executable` 复用本机 Google Chrome，并提高卡片背景亮度避开 `pix_th=0.10`；
+  3. [master_render.sh](../scripts/master_render.sh) 将 `loudnorm` 目标设在 `I=-15`（居中对齐 `-16 ~ -14 LUFS`，实测稳定 `-15.8 LUFS`）。
+- **防再犯措施**：长音频/带静默间隔的成片必须用实际成片跑 `ebur128` 验收，而不能只看参数名本身。
 
 ---
 

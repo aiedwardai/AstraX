@@ -39,25 +39,27 @@ git clone https://github.com/zuiho-kai/h3-metal.git
 cd h3-metal
 make -j8
 
-# 1. 下载 Ref2VA 完整包（含共享 Qwen3-VL、Video/Audio VAE 与 Ref2VA DiT）
+# 1. 下载 FL2VA 完整包（h3.c 强制校验的底座：含共享 Qwen3-VL、Video/Audio VAE 与 FL2VA DiT，~134 GiB）
 hf download MiniMaxAI/MiniMax-H3 \
   --local-dir ./MiniMax-H3 \
-  --include "Ref2VA/*"
+  --include "FL2VA/*"
 
-# 2. 下载 FastH3 4 步蒸馏 Transformer
+# 2. 下载 Ref2VA 主干，并用软链接复用 FL2VA 的共享组件（省 ~72 GiB）
+hf download MiniMaxAI/MiniMax-H3 \
+  --local-dir ./MiniMax-H3 \
+  --include "Ref2VA/transformer/*"
+
+mkdir -p ./MiniMax-H3/Ref2VA
+for item in text_encoder tokenizer processor video_vae audio_vae model_index.json; do
+  if [ -e "./MiniMax-H3/FL2VA/$item" ] && [ ! -e "./MiniMax-H3/Ref2VA/$item" ]; then
+    ln -s "../FL2VA/$item" "./MiniMax-H3/Ref2VA/$item"
+  fi
+done
+
+# 3. 下载 FastH3 4 步蒸馏 Transformer（~65 GiB）
 hf download FastVideo/FastVideo-FastH3-4-step-Preview-v1-VSA-DataFree \
   --local-dir ./MiniMax-H3/FastH3-4step \
   --include "transformer/*"
-
-# 3. （可选）为 FL2VA 创建共享组件软链接，避免重复占用 ~62GB
-mkdir -p ./MiniMax-H3/FL2VA
-for item in text_encoder tokenizer processor vae audio_vae scheduler model_index.json; do
-  if [ -e "./MiniMax-H3/Ref2VA/$item" ] && [ ! -e "./MiniMax-H3/FL2VA/$item" ]; then
-    ln -s "../Ref2VA/$item" "./MiniMax-H3/FL2VA/$item"
-  fi
-done
-# 若确实需要原版 FL2VA 首尾帧，再取消注释下载：
-# hf download MiniMaxAI/MiniMax-H3 --local-dir ./MiniMax-H3 --include "FL2VA/transformer/*"
 
 # 4. 目录识别自检
 ./h3 --info -d ./MiniMax-H3
@@ -86,13 +88,14 @@ cd wild-h3c-comfyui && pip install -r requirements.txt
 
 ### 3.2 节点配置与导出 API JSON
 
-1. 启动 ComfyUI：`python main.py --listen 127.0.0.1 --port 8188`（确保版本 ≥ 0.18）。
-2. 在 Wild H3 节点设置中填写：
-   - 二进制路径：`~/ai-video-factory/h3-metal/h3`
-   - 模型目录：`~/ai-video-factory/h3-metal/MiniMax-H3`
+1. 启动 ComfyUI：`H3_VAE_BF16=1 python main.py --listen 127.0.0.1 --port 8188`（确保版本 ≥ 0.18，且 Python ≥ 3.10）。
+2. 在 `ComfyUI/custom_nodes/wild-h3c-comfyui/config.json`（参见其 `config.example.json`）中配置：
+   - `"h3_binary"`: `"~/ai-video-factory/h3-metal/h3"`（`config.json` 支持 `~` 展开，或填写绝对路径 `$HOME/ai-video-factory/h3-metal/h3`）
+   - `"model_dir"`: `"~/ai-video-factory/h3-metal/MiniMax-H3"`
+   > 注：原版 `wild-h3c-comfyui` 默认面向 `antirez/h3.c`，如需在节点内使用 `h3-metal` 的 `--fasth3` / `--use-int8-row-fc2`，需为其 `nodes.py` 与 `h3_runner.py` 增加对应参数透传（或直接通过环境变量/预设封装）。
 3. 开启 ComfyUI 设置中的 `Enable Dev mode Options`，分别测试并点击 `Save (API Format)` 导出至 `~/ai-video-factory/workflows/`：
-   - `h3_fasth3_api.json`：使用 `Wild H3 Text to Video`（勾选 FastH3 4 步 + `768×448`）。
-   - `h3_ref2va_api.json`：使用 `Wild H3 Reference to Video`（预留 3–5 个 `LoadImage` 节点作为多图参考输入）。
+   - `h3_fasth3_api.json`：使用 `Wild H3 Text to Video`（`WildH3TextToVideo`）。
+   - `h3_ref2va_api.json`：使用 `Wild H3 Reference to Video (Ref2VA)`（`WildH3RefToVideo`，其 `ref_images` 接收经 `ImageBatch` 合并的多张参考图）。
 
 > 完成后按 [03. 检查验收文档 §3](./03-ACCEPTANCE-CHECKLIST.md#3-m2-验收comfyui-桥接与内存清场) 运行 `verify_m2.py`。
 
@@ -111,19 +114,21 @@ cd frontend && npm install && cd ..
 cp .env.example .env
 ```
 
-参考本仓库 [.env.example](../.env.example)，在 `.env` 中锁定全本地端点与串行视频锁：
+参考本仓库 [.env.example](../.env.example)，在 `.env` 中锁定全本地端点与串行视频锁（注意 `lumenx-comfyui` 原版使用 `LLM_MODEL_NAME` 字段名）：
 
 ```ini
 COMFYUI_BASE_URL=http://127.0.0.1:8188
 LLM_BASE_URL=http://127.0.0.1:11434/v1
 LLM_API_KEY=ollama
-LLM_MODEL=qwen3:14b
+LLM_MODEL_NAME=qwen3:14b
 MAX_VIDEO_CONCURRENCY=1
 ```
 
 先执行 `./quick_start.sh` 确认原版前后端联调正常。
 
-### 4.2 接入 H3 工作流映射与核心扩展模块
+### 4.2 接入原生 ComfyUI API、H3 工作流映射与核心扩展模块
+
+> **源码级实测注意**：原版 `lumenx-comfyui` 的 `src/models/comfyui_client.py` 对接的是 ZEALMAN 控制面板接口（`/api/workflow/generate`、`/api/workflow/result`、`/api/comfy/upload/file`），并非原生 ComfyUI 接口（`/prompt`、`/history`、`/upload/image`、`/free`）。因此本地部署时需将 `ComfyUIClient` 底层调用替换为原生 ComfyUI REST 接口。
 
 1. **替换工作流映射**：参考 [workflow_mapping.example.json](../config/workflow_mapping.example.json)，将 `config/workflow_mapping.json` 指向 M2 导出的 4 份 API JSON，并核对 `prompt_node_id`、`ref_image_node_ids` 等实际节点 ID。
 2. **集成客户端扩展**：将本仓库 [comfyui_client.py](../src/aividfactory/comfyui_client.py) 中的能力合入 `lumenx-comfyui` 的 ComfyUI 客户端：

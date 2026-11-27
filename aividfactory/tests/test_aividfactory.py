@@ -11,9 +11,9 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
 from aividfactory.audio_service import align_frames_for_duration
-from aividfactory.comfyui_client import build_ref2va_payload
+from aividfactory.comfyui_client import build_fasth3_payload, build_ref2va_payload
 from aividfactory.mold_router import dispatch_shot, resolve_shot_route
-from aividfactory.night_worker import load_state, run_queue, save_state
+from aividfactory.night_worker import init_queue_state_from_episode, load_state, run_queue, save_state
 
 
 class TestAudioAlignment(unittest.TestCase):
@@ -56,6 +56,52 @@ class TestRef2VAPayload(unittest.TestCase):
         self.assertEqual(payload["11"]["inputs"]["image"], "char1.png")
         self.assertEqual(payload["12"]["inputs"]["image"], "prev_last.png")
         self.assertEqual(payload["13"]["inputs"]["image"], "c.png")
+        self.assertEqual(template["10"]["inputs"]["prompt"], "old")
+
+    def test_build_ref2va_payload_supports_wild_h3_seconds(self) -> None:
+        template = {
+            "10": {"inputs": {"prompt": "old", "seconds": 2.0, "seed": 1}},
+            "11": {"inputs": {"image": "a.png"}},
+            "12": {"inputs": {"image": "b.png"}},
+        }
+        node_map = {
+            "prompt_node_id": "10",
+            "seconds_node_id": "10",
+            "seed_node_id": "10",
+            "ref_image_node_ids": ["11", "12"],
+        }
+        payload = build_ref2va_payload(
+            template,
+            node_map,
+            prompt="ref prompt",
+            ref_image_names=["c1.png", "last.png"],
+            frames=72,
+            seed=99,
+        )
+        self.assertEqual(payload["10"]["inputs"]["seconds"], 3.0)
+        self.assertEqual(payload["10"]["inputs"]["seed"], 99)
+        self.assertEqual(payload["11"]["inputs"]["image"], "c1.png")
+        self.assertEqual(payload["12"]["inputs"]["image"], "last.png")
+
+    def test_build_fasth3_payload_updates_seconds_and_seed(self) -> None:
+        template = {
+            "10": {"inputs": {"prompt": "old", "seconds": 2.0, "seed": 1}},
+        }
+        node_map = {
+            "prompt_node_id": "10",
+            "seconds_node_id": "10",
+            "seed_node_id": "10",
+        }
+        payload = build_fasth3_payload(
+            template,
+            node_map,
+            prompt="science nebula",
+            frames=96,
+            seed=7,
+        )
+        self.assertEqual(payload["10"]["inputs"]["prompt"], "science nebula")
+        self.assertEqual(payload["10"]["inputs"]["seconds"], 4.0)
+        self.assertEqual(payload["10"]["inputs"]["seed"], 7)
         self.assertEqual(template["10"]["inputs"]["prompt"], "old")
 
 
@@ -128,6 +174,20 @@ class TestNightWorker(unittest.TestCase):
             self.assertEqual(final_state["shots"][0]["output"], "s1.mp4")
             self.assertEqual(final_state["shots"][1]["status"], "done")
             self.assertEqual(final_state["shots"][2]["status"], "failed")
+
+    def test_init_queue_state_from_episode(self) -> None:
+        episode = {
+            "episode_id": "sci_ep01",
+            "mold": "science",
+            "fps": 24,
+            "characters": [{"id": "host", "voice_id": "Eric"}],
+            "shots": [{"id": "s1", "render_type": "motion_graphic"}],
+        }
+        state = init_queue_state_from_episode(episode)
+        self.assertEqual(state["episode_id"], "sci_ep01")
+        self.assertEqual(state["mold"], "science")
+        self.assertEqual(state["shots"][0]["status"], "pending")
+        self.assertIn("host", state["characters"])
 
 
 if __name__ == "__main__":

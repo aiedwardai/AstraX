@@ -87,21 +87,103 @@ def build_ref2va_payload(
     ref_image_names: List[str],
     frames: int = 49,
     seed: int = 0,
+    fps: int = 24,
 ) -> Dict[str, Any]:
-    """Inject prompt, frame count, seed, and ordered character/last-frame reference images into Ref2VA JSON."""
+    """Inject prompt, duration/frames, seed, and ordered character/last-frame reference images into Ref2VA JSON."""
     wf = copy.deepcopy(wf_template)
     prompt_node_id = str(node_map["prompt_node_id"])
-    frames_node_id = str(node_map.get("frames_node_id", prompt_node_id))
+    duration_node_id = str(
+        node_map.get("seconds_node_id") or node_map.get("frames_node_id", prompt_node_id)
+    )
     seed_node_id = str(node_map.get("seed_node_id", prompt_node_id))
 
     wf[prompt_node_id]["inputs"]["prompt"] = prompt
-    wf[frames_node_id]["inputs"]["frames"] = frames
+    duration_inputs = wf[duration_node_id]["inputs"]
+    if "seconds_node_id" in node_map or (
+        "seconds" in duration_inputs and "frames" not in duration_inputs
+    ):
+        duration_inputs["seconds"] = round(frames / float(fps), 2)
+    else:
+        duration_inputs["frames"] = frames
     wf[seed_node_id]["inputs"]["seed"] = seed
 
     for idx, img_node_id in enumerate(node_map.get("ref_image_node_ids", [])):
         if idx < len(ref_image_names):
             wf[str(img_node_id)]["inputs"]["image"] = ref_image_names[idx]
     return wf
+
+
+def build_fasth3_payload(
+    wf_template: Dict[str, Any],
+    node_map: Dict[str, Any],
+    prompt: str,
+    frames: int = 49,
+    seed: int = 0,
+    fps: int = 24,
+) -> Dict[str, Any]:
+    """Inject prompt, duration/frames, and seed into a FastH3 API workflow payload."""
+    wf = copy.deepcopy(wf_template)
+    prompt_node_id = str(node_map["prompt_node_id"])
+    duration_node_id = str(
+        node_map.get("seconds_node_id") or node_map.get("frames_node_id", prompt_node_id)
+    )
+    seed_node_id = str(node_map.get("seed_node_id", prompt_node_id))
+
+    wf[prompt_node_id]["inputs"]["prompt"] = prompt
+    duration_inputs = wf[duration_node_id]["inputs"]
+    if "seconds_node_id" in node_map or (
+        "seconds" in duration_inputs and "frames" not in duration_inputs
+    ):
+        duration_inputs["seconds"] = round(frames / float(fps), 2)
+    else:
+        duration_inputs["frames"] = frames
+    wf[seed_node_id]["inputs"]["seed"] = seed
+    return wf
+
+
+def download_history_media(
+    comfy_url: str,
+    history_entry: Dict[str, Any],
+    out_path: str,
+    timeout: int = 120,
+) -> str:
+    """Download the primary generated video/image output from a ComfyUI /history entry."""
+    outputs = history_entry.get("outputs", {})
+    chosen = None
+    for _, node_out in outputs.items():
+        for bucket in ("images", "gifs", "videos"):
+            for item in node_out.get(bucket, []):
+                if not isinstance(item, dict) or "filename" not in item:
+                    continue
+                if item.get("type", "output") == "output":
+                    chosen = item
+                    break
+                if chosen is None:
+                    chosen = item
+            if chosen and chosen.get("type", "output") == "output":
+                break
+        if chosen and chosen.get("type", "output") == "output":
+            break
+    if not chosen:
+        raise RuntimeError(f"No downloadable media found in ComfyUI outputs: {outputs}")
+
+    resp = _requests().get(
+        f"{comfy_url.rstrip('/')}/view",
+        params={
+            "filename": chosen["filename"],
+            "subfolder": chosen.get("subfolder", ""),
+            "type": chosen.get("type", "output"),
+        },
+        timeout=timeout,
+        stream=True,
+    )
+    resp.raise_for_status()
+    dest = Path(out_path)
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    with dest.open("wb") as f:
+        for chunk in resp.iter_content(chunk_size=8192):
+            f.write(chunk)
+    return str(dest)
 
 
 def submit_and_wait(
