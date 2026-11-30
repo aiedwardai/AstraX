@@ -53,7 +53,7 @@
 1. **Mermaid 流程图 / 时序图**：GitLab 原生渲染 ```` ```mermaid ```` 代码块，非常适合画“阶段 A 人工审核 ➔ 清场 ➔ 阶段 B 夜间串行”的状态流。
 2. **折叠块（`<details>`）**：若必须在文章中放脚本（如 `verify_m1.sh` 或 `verify_m2.py`），用 HTML `<details><summary>点击展开完整脚本</summary>...</details>` 收起，保证正文阅读流畅。
 3. **任务清单（Task Lists）**：使用 `- [ ] M1：...` 在 GitLab Wiki / Issue 中形成可勾选进度条。
-4. **文档内链**：用相对路径链接仓库文件（如 `[实施规划](./docs/02-IMPLEMENTATION-PLAN.md)`、`[验收清单](./docs/03-ACCEPTANCE-CHECKLIST.md)`、`[避坑指南](./docs/04-TROUBLESHOOTING-AND-LESSONS.md)`），确保代码更新与文章解耦。
+4. **文档内链**：用相对路径链接仓库文件（如 `[使用手册](./USER-MANUAL.md)`、`[实施规划](./02-IMPLEMENTATION-PLAN.md)`、`[验收清单](./03-ACCEPTANCE-CHECKLIST.md)`、`[避坑指南](./04-TROUBLESHOOTING-AND-LESSONS.md)`），确保代码更新与文章解耦。
 
 ---
 
@@ -63,7 +63,7 @@
 # 在 64GB M5 Max 上搭建纯本地 AI 视频工厂：架构取舍与防 OOM 实践
 
 > **TL;DR**：基于 `h3-metal` + `wild-h3c-comfyui` + `lumenx-comfyui` 二开，在 Apple M5 Max（64GB）上搭建全离线视频流水线，通过“480p 生成 + 本地超分 + 阶段内存清场 + 三模具路由”，实现科普、漫剧与少儿动画的无人值守夜间生产。  
-> 详细规划与脚本见：[01 结构规划](./docs/01-ARCHITECTURE-DESIGN.md) · [02 实施计划](./docs/02-IMPLEMENTATION-PLAN.md) · [03 验收清单](./docs/03-ACCEPTANCE-CHECKLIST.md) · [04 避坑指南](./docs/04-TROUBLESHOOTING-AND-LESSONS.md)
+> 详细规划与脚本见：[使用手册](./USER-MANUAL.md) · [01 结构规划](./01-ARCHITECTURE-DESIGN.md) · [02 实施计划](./02-IMPLEMENTATION-PLAN.md) · [03 验收清单](./03-ACCEPTANCE-CHECKLIST.md) · [04 避坑指南](./04-TROUBLESHOOTING-AND-LESSONS.md)
 
 ## 一、我们要解决什么问题？
 

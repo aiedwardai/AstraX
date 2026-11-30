@@ -7,18 +7,20 @@
 
 **aividfactory** 将“剧本分镜 ➔ 角色资产锁定 ➔ 视频生成 ➔ 本地配音与超分 ➔ 硬件编码成片”的离线视频工厂方案整理为可落地的开源工程模板。通过 **ComfyUI** 可视化编排与 **`h3-metal`** 原生 Metal 推理引擎融合，配合本地 **Ollama / MLX**、**Qwen3-TTS / Fish Speech**、**Remotion** 与 **VideoToolbox**，目标在 64GB 统一内存下实现 **日产 2–5 分钟 1080p 成片**（科普动静混剪线可达 **5–10 分钟**）。
 
-> **当前状态**：本子项目已按四模块文档体系完成结构规划、实施 SOP、验收标准与避坑指南梳理，并附带验收脚本、配置模板及 Python 编排模块与单元测试，待在本地硬件环境完成 M1–M5 部署后逐项补齐实测数据。
+> **当前状态**：✅ 已在 **Apple M5 Max + 64GB 统一内存** 本机完成 **M1–M5 全量实机部署与验收**（含 `24×5s` 通宵稳态压测 `100%` 成功、第 24 镜耗时衰减仅 `2.86%`、6 镜头 30s 少儿样片与 10 镜科普混剪 0 黑屏），详实指标见 [03. 检查验收标准](./docs/03-ACCEPTANCE-CHECKLIST.md)。
 
 ---
 
-## 核心文档体系（4 大模块）
+## 核心文档体系（使用手册 + 4 大工程模块）
 
 | 模块 | 文档 | 核心内容 |
 | :--- | :--- | :--- |
+| **0. 从头到尾使用手册** | [USER-MANUAL.md](./docs/USER-MANUAL.md) | 从环境准备、编译下载、服务启停到 Web 工作台 / CLI 夜间出片与混音压制的端到端操作指南 |
+| **0+. 系统维护手册** | [MAINTENANCE-MANUAL.md](./docs/MAINTENANCE-MANUAL.md) | 日常巡检、内存与缓存清理、软链接核查、断点状态维护、升级回归与故障应急 SOP |
 | **1. 结构设计规划** | [01-ARCHITECTURE-DESIGN.md](./docs/01-ARCHITECTURE-DESIGN.md) | 业务模具抽象（科普/漫剧/少儿）、总体架构、四阶段解耦与目录/空间规划 |
 | **2. 一级规划与实施** | [02-IMPLEMENTATION-PLAN.md](./docs/02-IMPLEMENTATION-PLAN.md) | M1–M5 一级路线图、编译/去重/二开/TTS/Remotion/夜间队列分步实施 SOP |
-| **3. 检查验收标准** | [03-ACCEPTANCE-CHECKLIST.md](./docs/03-ACCEPTANCE-CHECKLIST.md) | M1–M5“一票否决”验收红线、验收命令清单、可勾选检查表与实测记录表 |
-| **4. 问题复盘与避坑** | [04-TROUBLESHOOTING-AND-LESSONS.md](./docs/04-TROUBLESHOOTING-AND-LESSONS.md) | 内存 OOM、黑屏假成功、权重去重、音画对齐、夜间休眠等 12 类避坑经验 |
+| **3. 检查验收标准** | [03-ACCEPTANCE-CHECKLIST.md](./docs/03-ACCEPTANCE-CHECKLIST.md) | M1–M5“一票否决”验收红线、验收命令清单、可勾选检查表与本机实测记录表 |
+| **4. 问题复盘与避坑** | [04-TROUBLESHOOTING-AND-LESSONS.md](./docs/04-TROUBLESHOOTING-AND-LESSONS.md) | 内存 OOM、黑屏假成功、权重去重、macOS CoreText 字体、软链接段错误等 16 类实战避坑经验 |
 
 另附：[GitLab 技术文章写作指南与模板](./docs/GITLAB_ARTICLE_GUIDE.md)
 
@@ -64,6 +66,7 @@ aividfactory/
 │   ├── episode.example.json               # 多模具分镜脚本示例
 │   └── workflow_mapping.example.json      # ComfyUI Wild H3 节点映射模板
 ├── docs/
+│   ├── USER-MANUAL.md                     # 从头到尾使用手册（端到端操作指南）
 │   ├── 01-ARCHITECTURE-DESIGN.md          # 模块 1：结构设计规划
 │   ├── 02-IMPLEMENTATION-PLAN.md          # 模块 2：一级规划与实施手册
 │   ├── 03-ACCEPTANCE-CHECKLIST.md         # 模块 3：检查验收文档
@@ -73,6 +76,7 @@ aividfactory/
 │   ├── setup_m1_h3_metal.sh               # M1 编译、权重下载与软链接去重
 │   ├── verify_m1.sh                       # M1 算力、峰值 RSS 与防黑屏验收
 │   ├── verify_m2.py                       # M2 3 轮 Ollama -> /free -> H3 内存压测
+│   ├── upscale_realesrgan.sh              # M4 Vulkan/Metal 2x 超分与软链解析封装
 │   └── master_render.sh                   # M4 三轨混音、响度均衡与 VideoToolbox 压制
 ├── src/aividfactory/
 │   ├── comfyui_client.py                  # 末帧接力、黑屏检测、多图上传、Ref2VA 组装

@@ -9,12 +9,13 @@
 
 ---
 
-## Four-Module Documentation Structure
+## Documentation Structure
 
+0. **[USER-MANUAL.md](./docs/USER-MANUAL.md)** — Complete end-to-end user manual (setup, service startup, Workbench UI, CLI overnight batch queue, TTS/upscaling, and troubleshooting).
 1. **[01-ARCHITECTURE-DESIGN.md](./docs/01-ARCHITECTURE-DESIGN.md)** — Structural design plan, three-mold abstraction (`science` / `drama` / `kids`), system topology, four-stage decoupling, and storage budget.
 2. **[02-IMPLEMENTATION-PLAN.md](./docs/02-IMPLEMENTATION-PLAN.md)** — Master M1–M5 roadmap and step-by-step implementation SOP.
-3. **[03-ACCEPTANCE-CHECKLIST.md](./docs/03-ACCEPTANCE-CHECKLIST.md)** — Hard DoD gates, verification commands/scripts, interactive checklists, and measurement log table.
-4. **[04-TROUBLESHOOTING-AND-LESSONS.md](./docs/04-TROUBLESHOOTING-AND-LESSONS.md)** — Known pitfalls, root causes, fixes, and preventative checklists for future builds.
+3. **[03-ACCEPTANCE-CHECKLIST.md](./docs/03-ACCEPTANCE-CHECKLIST.md)** — Hard DoD gates, verification commands/scripts, interactive checklists, and Apple M5 Max + 64GB observed benchmark log.
+4. **[04-TROUBLESHOOTING-AND-LESSONS.md](./docs/04-TROUBLESHOOTING-AND-LESSONS.md)** — 16 real-world pitfalls, root causes, fixes, and preventative checklists.
 
 Also included: [GITLAB_ARTICLE_GUIDE.md](./docs/GITLAB_ARTICLE_GUIDE.md).
 
