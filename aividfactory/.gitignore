@@ -41,5 +41,13 @@ queue_state.json
 *.jpeg
 *.webp
 
+# WorkBuddy project-local data & memory (not source)
+.workbuddy/
+
+# Local runtime databases (may contain production data)
+platform.db
+*.db-wal
+*.db-shm
+
 # macOS
 .DS_Store

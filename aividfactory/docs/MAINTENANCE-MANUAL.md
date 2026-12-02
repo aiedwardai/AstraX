@@ -29,8 +29,8 @@
 | **MiniMax-H3 权重** | `~/ai-video-factory/h3-metal/MiniMax-H3/` | `FL2VA/`、`Ref2VA/`、`FastH3-4step/` | `Ref2VA` 共享目录必须为指向 `../FL2VA/*` 的软链接，总占用约 `261 GB` |
 | **ComfyUI + Wild H3** | `http://127.0.0.1:8188` | `COMFYUI_BASE_URL`、`H3_VAE_BF16=1`、`wild-h3c-comfyui/config.json` | 阶段切换需调用 `/free` 清场；节点变更需重导 API JSON |
 | **Ollama（本地 LLM）** | `http://127.0.0.1:11434` | `LLM_BASE_URL`、`LLM_MODEL`（工作台为 `LLM_MODEL_NAME`） | 每次推理后用 `keep_alive: 0` 强制卸载 |
-| **本地 TTS 服务** | `http://127.0.0.1:8000/tts` | `TTS_BASE_URL` | 接收 JSON 返回 WAV 二进制流，用于干声与帧档位对齐 |
-| **`lumenx-comfyui` 工作台** | `~/ai-video-factory/lumenx-comfyui/` | `.env`、`MAX_VIDEO_CONCURRENCY=1` | 保持串行锁 `1` 与原生 ComfyUI REST 适配 |
+| **本地 TTS 服务** | `http://127.0.0.1:8020/synthesize` | `TTS_BASE_URL` | 接收 JSON 返回 WAV 二进制流，用于干声与帧档位对齐 |
+| **`lumenx-comfyui` 工作台** | `~/ai-video-factory/lumenx-comfyui/`（前端 `:3000` / 后端 `:8000` 或 `:8001`） | `.env`、`MAX_VIDEO_CONCURRENCY=1` | 保持串行锁 `1` 与原生 ComfyUI REST 适配 |
 | **Remotion CLI** | 科普项目目录 | `REMOTION_BROWSER_EXECUTABLE`（默认系统 Chrome） | 离线渲染禁联网下浏览器；避免纯黑底色触发 `blackdetect` |
 | **RealESRGAN 超分** | `realesrgan-ncnn-vulkan` | `REALESRGAN_BIN`、`REALESRGAN_MODELS` | 须通过 [`upscale_realesrgan.sh`](../scripts/upscale_realesrgan.sh) 解引用软链接定位 `models/` |
 | **FFmpeg / 编排库** | 本仓库 `src/aividfactory/`、`scripts/` | `WORKFLOW_MAPPING_PATH` | 保持 `ffmpeg` 含 `h264_videotoolbox` 与 `libass` |
@@ -51,6 +51,7 @@ vm_stat | awk '/Pages free|Pages inactive/ {gsub(/\./,"",$NF); sum+=$NF} END {pr
 # 3. 探测本地服务存活
 curl -sf http://127.0.0.1:8188/system_stats >/dev/null && echo "ComfyUI OK" || echo "ComfyUI DOWN"
 curl -sf http://127.0.0.1:11434/api/tags >/dev/null && echo "Ollama OK" || echo "Ollama DOWN"
+curl -sf http://127.0.0.1:8020/health >/dev/null && echo "Qwen3-TTS OK" || echo "Qwen3-TTS DOWN"
 
 # 4. 校验本仓库单元测试
 python3 -m unittest discover -s tests -v

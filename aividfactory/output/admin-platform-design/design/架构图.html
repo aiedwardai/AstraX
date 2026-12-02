@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AIVidFactory 后台管理平台 · 概要设计架构图</title>
+<style>
+:root{--bg:#0b0f14;--s:#111820;--b:#21303f;--t:#d7e2f0;--t2:#93a5ba;--t3:#62758c;--a:#39d98a;--a-soft:#12362a;--ok:#39d98a;--ok-soft:#103228;--warn:#f0a83c;--warn-soft:#3a2a12;--purple:#b18cff;--purple-soft:#2a2042;--cyan:#57c8e8;--cyan-soft:#123139;--red:#ff6b5e;--red-soft:#3d1a18}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--t);font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,"PingFang SC","Microsoft YaHei",monospace;font-size:12.5px}
+header{background:var(--s);border-bottom:1px solid var(--b);padding:18px 30px 0;position:sticky;top:0;z-index:5}
+h1{font-size:18px;margin:0 0 3px}.sub{color:var(--t2);font-size:11.5px;margin-bottom:14px;line-height:1.6}
+.tabs{display:flex;gap:4px;flex-wrap:wrap}
+.tab{padding:8px 13px;border:1px solid transparent;border-bottom:0;border-radius:7px 7px 0 0;cursor:pointer;font-size:12px;color:var(--t2);background:transparent}
+.tab:hover{color:var(--t);background:#141d27}.tab.active{background:var(--bg);border-color:var(--b);color:var(--a);font-weight:600}
+main{padding:22px 30px 60px;max-width:1450px;margin:0 auto}
+.panel{display:none}.panel.active{display:block}
+.card{background:var(--s);border:1px solid var(--b);border-radius:10px;margin-bottom:16px}
+.card h2{font-size:13px;margin:0;padding:13px 17px;border-bottom:1px solid var(--b);font-weight:650;letter-spacing:.3px}
+.card .body{padding:16px 17px}
+.note{background:var(--a-soft);border:1px solid #1e5a43;color:#7fe0aa;border-radius:8px;padding:9px 13px;font-size:11.5px;margin-bottom:16px;line-height:1.6}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+table{width:100%;border-collapse:collapse;font-size:11.5px}th,td{text-align:left;padding:7px 10px;border-bottom:1px solid var(--b)}th{color:var(--t2);font-weight:600;font-size:10.5px;letter-spacing:.4px;text-transform:uppercase}td{color:var(--t)}tr:last-child td{border-bottom:0}
+.tag{display:inline-block;padding:2px 7px;border-radius:4px;font-size:10px;font-family:ui-monospace,Menlo,monospace}
+.tg-a{background:var(--a-soft);color:var(--a)}.tg-w{background:var(--warn-soft);color:var(--warn)}.tg-p{background:var(--purple-soft);color:var(--purple)}.tg-c{background:var(--cyan-soft);color:var(--cyan)}.tg-r{background:var(--red-soft);color:var(--red)}
+svg{display:block;width:100%;height:auto}
+.ttl{font-family:ui-monospace,Menlo,monospace;font-size:12px;font-weight:600;fill:var(--t)}
+.lbl{font-family:-apple-system,"PingFang SC",sans-serif;font-size:11.5px;fill:var(--t)}
+.lb2{font-family:-apple-system,"PingFang SC",sans-serif;font-size:10.5px;fill:var(--t2)}
+.lbm{font-family:ui-monospace,Menlo,monospace;font-size:10.5px}
+.doc-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.doc{padding:15px 16px;display:block;border:1px solid var(--b);border-radius:10px;background:var(--s);text-decoration:none;color:inherit}
+.doc:hover{border-color:#1e5a43;transform:translateY(-1px)}
+.doc .k{font-size:10px;color:var(--a);font-weight:700;letter-spacing:.5px}.doc h3{font-size:13px;margin:6px 0 5px}.doc p{font-size:11px;color:var(--t2);margin:0;line-height:1.6}
+.kv{font-size:11.5px;color:var(--t2);line-height:1.9}.kv b{color:var(--a);font-weight:600}
+@media(max-width:1000px){.grid2,.doc-grid{grid-template-columns:1fr}main,header{padding-left:16px;padding-right:16px}}
+</style>
+</head>
+<body>
+<header>
+  <h1>AIVidFactory 后台管理平台 · 概要设计架构图</h1>
+  <div class="sub">HLD v1.0 · 6 张架构视图 · 结论：独立平台 / 五层架构 / SQLite 元数据 + 原文件真相 / SSE 推送 / asyncio 串行调度<br>状态：概要设计 v1.0，基于需求基线 PRD/SRS v1.0；详细设计待评审后展开。</div>
+  <div class="tabs">
+    <div class="tab active" data-p="a1">① 系统分层架构</div>
+    <div class="tab" data-p="a2">② 进程与端口部署</div>
+    <div class="tab" data-p="a3">③ 模块依赖图</div>
+    <div class="tab" data-p="a4">④ 数据流与状态真相</div>
+    <div class="tab" data-p="a5">⑤ 技术栈全景</div>
+    <div class="tab" data-p="a6">文档索引</div>
+  </div>
+</header>
+<main>
+
+<!-- ① 系统分层架构 -->
+<section class="panel active" id="a1">
+  <div class="note">五层架构，自上而下依赖，禁止反向跨层调用。核心思想：L3 领域层做门禁与编排，L4 适配层封装外部进程/HTTP，L5 既有资源 100% 复用不改动。</div>
+  <div class="card"><h2>五层架构</h2><div class="body">
+  <svg viewBox="0 0 1040 560" xmlns="http://www.w3.org/2000/svg">
+    <rect x="20" y="20" width="1000" height="72" rx="9" fill="#12362a" stroke="#39d98a" stroke-width=".7"/>
+    <text class="ttl" x="40" y="44">L1 展示层 · Web UI（终端风 SPA · :9010）</text>
+    <text class="lb2" x="40" y="66">总览 · 项目 · 配置模板台 · 队列 · 成片 · 运维 · 设置</text>
+    <text class="lbm" x="40" y="84" fill="#7fe0aa">Vite + 原生 TypeScript · 无 UI 框架 · 全部资源本地打包</text>
+
+    <rect x="20" y="108" width="1000" height="72" rx="9" fill="#12362a" stroke="#39d98a" stroke-width=".7"/>
+    <text class="ttl" x="40" y="132">L2 接口层 · Admin API（FastAPI · :9011，冲突切 :9012）</text>
+    <text class="lb2" x="40" y="154">projects / config / queue / output / ops / events(SSE) · auth_stub(no-op)</text>
+    <text class="lbm" x="40" y="172" fill="#7fe0aa">Pydantic 校验 · X-Confirm-Token 高风险二次确认 · 统一错误码</text>
+
+    <rect x="20" y="196" width="1000" height="86" rx="9" fill="#2a2042" stroke="#b18cff" stroke-width=".7"/>
+    <text class="ttl" x="40" y="220" fill="#c9a9ff">L3 领域层 · Domain Services（纯 Python，无 I/O 框架依赖）</text>
+    <text class="lb2" x="40" y="242">PipelineFSM 阶段门禁 · SnapshotService 快照 · QueueService 队列 · RerunService 单镜重跑</text>
+    <text class="lb2" x="40" y="260">PostService 后期 · GateKeeper 巡检 · AuditLog 审计 · EventBus 事件总线</text>
+    <text class="lbm" x="40" y="278" fill="#c9a9ff">状态即真相：所有阶段从磁盘推导，不在内存另建一份</text>
+
+    <rect x="20" y="298" width="1000" height="86" rx="9" fill="#3a2a12" stroke="#f0a83c" stroke-width=".7"/>
+    <text class="ttl" x="40" y="322" fill="#f7c978">L4 适配层 · Adapters（封装外部进程 / HTTP / 文件）</text>
+    <text class="lb2" x="40" y="344">ComfyAdapter · LLMAdapter · TTSAdapter · WorkerAdapter · FfmpegAdapter · RemotionAdapter · FsGuard</text>
+    <text class="lb2" x="40" y="362">统一原语：check() 探测 · invoke() 执行 · stream() 进度流</text>
+    <text class="lbm" x="40" y="380" fill="#f7c978">复用 comfyui_client.py / audio_service.py / night_worker.py</text>
+
+    <rect x="20" y="400" width="1000" height="86" rx="9" fill="#123139" stroke="#57c8e8" stroke-width=".7"/>
+    <text class="ttl" x="40" y="424" fill="#8fd8f0">L5 资源层 · 既有服务与本地资源（不改动）</text>
+    <text class="lb2" x="40" y="446">Ollama :11434 · ComfyUI :8188 · TTS :8020 · LumenX :8000 · night_worker.py · Remotion CLI · FFmpeg</text>
+    <text class="lb2" x="40" y="464">261GB 权重目录（只读） · caffeinate 防休眠</text>
+    <text class="lbm" x="40" y="482" fill="#8fd8f0">100% 复用 · 平台只做编排与治理，不重写推理与渲染引擎</text>
+
+    <path d="M520 92 L520 106 M520 180 L520 194 M520 282 L520 296 M520 384 L520 398" fill="none" stroke="#93a5ba" stroke-width="1.5" marker-end="url(#arr)"/>
+    <defs><marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M2 1L8 5L2 9" fill="none" stroke="#93a5ba" stroke-width="1.5" stroke-linecap="round"/></marker></defs>
+    <text class="lb2" x="535" y="104">REST + SSE / 127.0.0.1</text>
+    <text class="lb2" x="535" y="300">适配器调用</text>
+
+    <rect x="20" y="505" width="1000" height="42" rx="8" fill="#1c2836" stroke="#62758c" stroke-width=".5"/>
+    <text class="lbl" x="520" y="531" text-anchor="middle">D-01 编排而非重写 · D-02 单一写入口 · D-03 状态即真相 · D-04 门禁内建 · D-05 原子可续传 · D-06 白名单 · D-07 离线 · D-08 P0 优先</text>
+  </svg>
+  </div></div>
+</section>
+
+<!-- ② 进程与端口部署 -->
+<section class="panel" id="a2">
+  <div class="note">平台仅新增 2 个端口（:9010 UI / :9011 API），选 9000 段避开 LumenX 自动降级端口 8001/3001 与微调台 8899。所有服务仅监听 127.0.0.1。</div>
+  <div class="grid2">
+  <div class="card"><h2>端口规划</h2><div class="body">
+  <table>
+    <tr><th>端口</th><th>服务</th><th>状态</th><th>冲突处理</th></tr>
+    <tr><td class="lbm" style="color:#93a5ba">:11434</td><td>Ollama LLM</td><td><span class="tag tg-w">既有</span></td><td>OLLAMA_HOST</td></tr>
+    <tr><td class="lbm" style="color:#93a5ba">:8188</td><td>ComfyUI</td><td><span class="tag tg-w">既有</span></td><td>固定</td></tr>
+    <tr><td class="lbm" style="color:#93a5ba">:8020</td><td>Qwen3-TTS</td><td><span class="tag tg-w">既有</span></td><td>固定</td></tr>
+    <tr><td class="lbm" style="color:#93a5ba">:8000</td><td>LumenX API</td><td><span class="tag tg-w">既有</span></td><td>占用→8001</td></tr>
+    <tr><td class="lbm" style="color:#93a5ba">:3000</td><td>LumenX Web</td><td><span class="tag tg-w">既有</span></td><td>占用→3001</td></tr>
+    <tr><td class="lbm" style="color:#93a5ba">:8899</td><td>GPU20 微调台</td><td><span class="tag tg-r">只读/下线</span></td><td>A-05</td></tr>
+    <tr><td class="lbm" style="color:#39d98a">:9010</td><td>平台 Web UI</td><td><span class="tag tg-a">新增</span></td><td>占用→9011</td></tr>
+    <tr><td class="lbm" style="color:#39d98a">:9011</td><td>平台 Admin API</td><td><span class="tag tg-a">新增</span></td><td>占用→9012</td></tr>
+  </table>
+  </div></div>
+  <div class="card"><h2>进程模型</h2><div class="body">
+  <div class="kv">
+    macOS 本机（单用户，127.0.0.1）<br>
+    ├─ <b>常驻</b> Ollama / ComfyUI / TTS / LumenX :8000 / :3000<br>
+    ├─ <span class="tag tg-a">新增</span> Admin API :9011（uvicorn 单进程）<br>
+    │&nbsp;&nbsp;└─ SSE 长连接：每连接一个 task，非阻塞<br>
+    ├─ <span class="tag tg-a">新增</span> Web UI :9010（Vite build 静态产物）<br>
+    └─ <span class="tag tg-p">按需</span> night_worker.py 子进程<br>
+    &nbsp;&nbsp;&nbsp;&nbsp;└─ caffeinate -i -m 包裹，防休眠<br><br>
+    <b>并发恒为 1</b>（C-02）：WorkerAdapter 持 asyncio.Lock；已有 worker 存活时新请求返回 409，UI 显示锁定态不可编辑。
+  </div>
+  </div></div>
+  </div>
+  <div class="card"><h2>进程关系与写职责</h2><div class="body">
+  <svg viewBox="0 0 1000 210" xmlns="http://www.w3.org/2000/svg">
+    <defs><marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M2 1L8 5L2 9" fill="none" stroke="#93a5ba" stroke-width="1.5" stroke-linecap="round"/></marker></defs>
+    <rect x="30" y="30" width="230" height="60" rx="9" fill="#12362a" stroke="#39d98a" stroke-width=".6"/><text class="ttl" x="145" y="56" text-anchor="middle">Admin API :9011</text><text class="lb2" x="145" y="76" text-anchor="middle">不常驻生产状态</text>
+    <rect x="385" y="20" width="250" height="52" rx="9" fill="#2a2042" stroke="#b18cff" stroke-width=".6"/><text class="ttl" x="510" y="42" text-anchor="middle">night_worker 子进程</text><text class="lbm" x="510" y="60" text-anchor="middle" fill="#c9a9ff">唯一写 queue_state.json</text>
+    <rect x="385" y="95" width="250" height="52" rx="9" fill="#2a2042" stroke="#b18cff" stroke-width=".6"/><text class="ttl" x="510" y="117" text-anchor="middle">单镜重跑短进程</text><text class="lbm" x="510" y="135" text-anchor="middle" fill="#c9a9ff">共享同一把锁</text>
+    <rect x="720" y="55" width="250" height="60" rx="9" fill="#123139" stroke="#57c8e8" stroke-width=".6"/><text class="ttl" x="845" y="80" text-anchor="middle">queue_state.json</text><text class="lb2" x="845" y="100" text-anchor="middle">磁盘真相 · .tmp 原子写</text>
+    <path d="M260 50 L379 44" fill="none" stroke="#93a5ba" stroke-width="1.5" marker-end="url(#ar2)"/><text class="lb2" x="320" y="40" text-anchor="middle">拉起</text>
+    <path d="M260 70 L379 118" fill="none" stroke="#93a5ba" stroke-width="1.5" marker-end="url(#ar2)"/>
+    <path d="M635 46 L714 78" fill="none" stroke="#39d98a" stroke-width="1.5" marker-end="url(#ar2)"/><text class="lb2" x="680" y="52" text-anchor="middle">写</text>
+    <path d="M635 121 L714 96" fill="none" stroke="#39d98a" stroke-width="1.5" marker-end="url(#ar2)"/>
+    <path d="M845 115 L845 175 L145 175 L145 90" fill="none" stroke="#57c8e8" stroke-width="1.4" stroke-dasharray="5 4" marker-end="url(#ar2)"/><text class="lb2" x="500" y="169" text-anchor="middle">只读 + SSE 推送（避免双写竞争）</text>
+  </svg>
+  </div></div>
+</section>
+
+<!-- ③ 模块依赖图 -->
+<section class="panel" id="a3">
+  <div class="note">模块按层解耦：L2 路由不直接碰外部服务，一律经 L3 领域服务 → L4 适配器。每个模块都标注了需求编号，便于双向追踪（NFR-10）。</div>
+  <div class="card"><h2>模块依赖与需求映射</h2><div class="body">
+  <svg viewBox="0 0 1040 430" xmlns="http://www.w3.org/2000/svg">
+    <text class="ttl" x="30" y="30">L2 接口层（路由）</text>
+    <g font-family="ui-monospace,Menlo,monospace" font-size="10.5">
+      <rect x="30" y="42" width="150" height="34" rx="6" fill="#12362a" stroke="#39d98a" stroke-width=".5"/><text x="105" y="64" text-anchor="middle" fill="#d7e2f0">projects.py</text>
+      <rect x="190" y="42" width="150" height="34" rx="6" fill="#12362a" stroke="#39d98a" stroke-width=".5"/><text x="265" y="64" text-anchor="middle" fill="#d7e2f0">config.py</text>
+      <rect x="350" y="42" width="150" height="34" rx="6" fill="#12362a" stroke="#39d98a" stroke-width=".5"/><text x="425" y="64" text-anchor="middle" fill="#d7e2f0">queue.py</text>
+      <rect x="510" y="42" width="150" height="34" rx="6" fill="#12362a" stroke="#39d98a" stroke-width=".5"/><text x="585" y="64" text-anchor="middle" fill="#d7e2f0">output.py</text>
+      <rect x="670" y="42" width="150" height="34" rx="6" fill="#12362a" stroke="#39d98a" stroke-width=".5"/><text x="745" y="64" text-anchor="middle" fill="#d7e2f0">ops.py</text>
+      <rect x="830" y="42" width="150" height="34" rx="6" fill="#12362a" stroke="#39d98a" stroke-width=".5"/><text x="905" y="64" text-anchor="middle" fill="#d7e2f0">events.py</text>
+    </g>
+    <text class="ttl" x="30" y="120" fill="#c9a9ff">L3 领域层（服务）</text>
+    <g font-family="ui-monospace,Menlo,monospace" font-size="10.5">
+      <rect x="30" y="132" width="185" height="34" rx="6" fill="#2a2042" stroke="#b18cff" stroke-width=".5"/><text x="122" y="154" text-anchor="middle" fill="#d7e2f0">pipeline_fsm.py</text>
+      <rect x="225" y="132" width="185" height="34" rx="6" fill="#2a2042" stroke="#b18cff" stroke-width=".5"/><text x="317" y="154" text-anchor="middle" fill="#d7e2f0">snapshot.py</text>
+      <rect x="420" y="132" width="185" height="34" rx="6" fill="#2a2042" stroke="#b18cff" stroke-width=".5"/><text x="512" y="154" text-anchor="middle" fill="#d7e2f0">queue_service.py</text>
+      <rect x="615" y="132" width="185" height="34" rx="6" fill="#2a2042" stroke="#b18cff" stroke-width=".5"/><text x="707" y="154" text-anchor="middle" fill="#d7e2f0">rerun.py</text>
+      <rect x="810" y="132" width="170" height="34" rx="6" fill="#2a2042" stroke="#b18cff" stroke-width=".5"/><text x="895" y="154" text-anchor="middle" fill="#d7e2f0">gatekeeper.py</text>
+      <rect x="225" y="176" width="185" height="34" rx="6" fill="#2a2042" stroke="#b18cff" stroke-width=".5"/><text x="317" y="198" text-anchor="middle" fill="#d7e2f0">post.py</text>
+      <rect x="420" y="176" width="185" height="34" rx="6" fill="#2a2042" stroke="#b18cff" stroke-width=".5"/><text x="512" y="198" text-anchor="middle" fill="#d7e2f0">audit.py</text>
+      <rect x="615" y="176" width="185" height="34" rx="6" fill="#2a2042" stroke="#b18cff" stroke-width=".5"/><text x="707" y="198" text-anchor="middle" fill="#d7e2f0">event_bus.py</text>
+    </g>
+    <path d="M105 76 L105 130 M265 76 L317 130 M425 76 L512 130 M585 76 L707 130 M745 76 L895 130 M905 76 L707 174" fill="none" stroke="#62758c" stroke-width="1" stroke-dasharray="3 3"/>
+    <text class="ttl" x="30" y="248" fill="#f7c978">L4 适配层（封装外部）</text>
+    <g font-family="ui-monospace,Menlo,monospace" font-size="10.5">
+      <rect x="30" y="260" width="160" height="34" rx="6" fill="#3a2a12" stroke="#f0a83c" stroke-width=".5"/><text x="110" y="282" text-anchor="middle" fill="#d7e2f0">comfy.py</text>
+      <rect x="200" y="260" width="160" height="34" rx="6" fill="#3a2a12" stroke="#f0a83c" stroke-width=".5"/><text x="280" y="282" text-anchor="middle" fill="#d7e2f0">llm.py</text>
+      <rect x="370" y="260" width="160" height="34" rx="6" fill="#3a2a12" stroke="#f0a83c" stroke-width=".5"/><text x="450" y="282" text-anchor="middle" fill="#d7e2f0">tts.py</text>
+      <rect x="540" y="260" width="160" height="34" rx="6" fill="#3a2a12" stroke="#f0a83c" stroke-width=".5"/><text x="620" y="282" text-anchor="middle" fill="#d7e2f0">worker.py</text>
+      <rect x="710" y="260" width="160" height="34" rx="6" fill="#3a2a12" stroke="#f0a83c" stroke-width=".5"/><text x="790" y="282" text-anchor="middle" fill="#d7e2f0">ffmpeg.py</text>
+      <rect x="880" y="260" width="130" height="34" rx="6" fill="#3a2a12" stroke="#f0a83c" stroke-width=".5"/><text x="945" y="282" text-anchor="middle" fill="#d7e2f0">fs_guard.py</text>
+    </g>
+    <path d="M122 166 L110 258 M317 210 L280 258 M512 166 L620 258 M707 166 L620 258 M895 166 L790 258 M512 210 L945 258" fill="none" stroke="#62758c" stroke-width="1" stroke-dasharray="3 3"/>
+    <rect x="30" y="325" width="980" height="88" rx="9" fill="#1c2836" stroke="#62758c" stroke-width=".5"/>
+    <text class="lbl" x="48" y="350">复用证据（直接调用，不重写）</text>
+    <text class="lbm" x="48" y="372" fill="#7fe0aa">comfyui_client.py: /free · payload · 黑屏检测　　audio_service.py: 帧对齐　　night_worker.py: run_queue + dispatcher</text>
+    <text class="lbm" x="48" y="392" fill="#f7c978">master_render.sh: 混音/压制　　Remotion CLI: --props　　FFmpeg: ffprobe/blackdetect/loudnorm</text>
+  </svg>
+  </div></div>
+</section>
+
+<!-- ④ 数据流与状态真相 -->
+<section class="panel" id="a4">
+  <div class="note">D-03「状态即真相」：项目阶段、队列进度、快照指针都从磁盘推导。SQLite 只存元数据与指针，生产真相仍在原 JSON 文件（NFR-08 + 断点续传兼容）。</div>
+  <div class="card"><h2>数据分类与存储决策</h2><div class="body">
+  <table>
+    <tr><th>数据类型</th><th>存储载体</th><th>理由</th><th>原子/并发策略</th></tr>
+    <tr><td>项目元数据</td><td><span class="tag tg-c">SQLite projects</span></td><td>结构化查询、事务</td><td>WAL</td></tr>
+    <tr><td>episode.json</td><td><span class="tag tg-a">原文件</span></td><td>NFR-08 不改结构</td><td>.tmp 原子写</td></tr>
+    <tr><td>配置快照</td><td><span class="tag tg-p">不可变 JSON 文件 + SQLite 索引</span></td><td>可 diff、成片绑定</td><td>一次写入只读</td></tr>
+    <tr><td>queue_state.json</td><td><span class="tag tg-a">原文件</span></td><td>断点续传兼容</td><td>.tmp 原子替换（C-10）</td></tr>
+    <tr><td>成片元数据</td><td><span class="tag tg-c">SQLite outputs</span></td><td>绑定快照、QC、归档</td><td>WAL 事务</td></tr>
+    <tr><td>审计日志</td><td><span class="tag tg-c">SQLite audit_log</span></td><td>高风险可检索</td><td>追加写</td></tr>
+    <tr><td>运行日志</td><td><span class="tag tg-w">文件 + 内存环形队列</span></td><td>错误不采样、SSE 推</td><td>追加写 + 500 条缓冲</td></tr>
+  </table>
+  </div></div>
+  <div class="grid2">
+  <div class="card"><h2>四阶段门禁状态机</h2><div class="body">
+  <svg viewBox="0 0 620 250" xmlns="http://www.w3.org/2000/svg">
+    <defs><marker id="ar4" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M2 1L8 5L2 9" fill="none" stroke="#93a5ba" stroke-width="1.5" stroke-linecap="round"/></marker></defs>
+    <rect x="20" y="26" width="120" height="44" rx="8" fill="#12362a" stroke="#39d98a" stroke-width=".6"/><text class="ttl" x="80" y="54" text-anchor="middle">1 剧本</text>
+    <rect x="190" y="26" width="120" height="44" rx="8" fill="#12362a" stroke="#39d98a" stroke-width=".6"/><text class="ttl" x="250" y="54" text-anchor="middle">2 资产锁定</text>
+    <rect x="360" y="26" width="120" height="44" rx="8" fill="#12362a" stroke="#39d98a" stroke-width=".6"/><text class="ttl" x="420" y="54" text-anchor="middle">3 渲染队列</text>
+    <rect x="520" y="26" width="90" height="44" rx="8" fill="#12362a" stroke="#39d98a" stroke-width=".6"/><text class="ttl" x="565" y="54" text-anchor="middle">4 成片</text>
+    <path d="M140 48 L184 48 M310 48 L354 48 M480 48 L514 48" fill="none" stroke="#93a5ba" stroke-width="1.5" marker-end="url(#ar4)"/>
+    <rect x="150" y="96" width="200" height="34" rx="6" fill="#103228" stroke="#39d98a" stroke-width=".5"/><text class="lbm" x="250" y="117" text-anchor="middle" fill="#7fe0aa">① /api/ps 空 → 放行</text>
+    <rect x="360" y="96" width="240" height="34" rx="6" fill="#103228" stroke="#39d98a" stroke-width=".5"/><text class="lbm" x="480" y="117" text-anchor="middle" fill="#7fe0aa">② /free + 内存≥40GB</text>
+    <rect x="380" y="140" width="220" height="34" rx="6" fill="#103228" stroke="#39d98a" stroke-width=".5"/><text class="lbm" x="490" y="161" text-anchor="middle" fill="#7fe0aa">③ 全镜 done + 零黑屏</text>
+    <rect x="150" y="196" width="440" height="40" rx="7" fill="#3d1a18" stroke="#ff6b5e" stroke-width=".5"/><text class="lbl" x="370" y="221" text-anchor="middle" fill="#ff9d94">门禁失败 → 422 + 原因（LLM_NOT_UNLOADED / PURGE_INCOMPLETE / LOW_MEMORY）</text>
+  </svg>
+  </div></div>
+  <div class="card"><h2>关键数据模型（概念级）</h2><div class="body">
+  <div class="kv">
+    <b>Project</b> — id, mold, stage, gate_result, episode_path, current_snapshot_id<br>
+    <b>Snapshot</b> — id, version, note, config_path, content_hash, referenced_by_output<br>
+    <b>QueueState</b> — episode_id, mold, fps, characters{}, shots[{id,status,output,last_frame_png,elapsed_sec,last_error,frames}]<br>
+    <b>Output</b> — id, snapshot_id, file_path, duration, resolution, qc_pass, archived<br>
+    <b>AuditLog</b> — ts, actor(default_admin), action, target, result, detail_json<br><br>
+    <span class="tag tg-p">A-06 保留策略</span> 默认最近 20 版；被成片引用者永不删除。
+  </div>
+  </div></div>
+  </div>
+</section>
+
+<!-- ⑤ 技术栈全景 -->
+<section class="panel" id="a5">
+  <div class="note">每一项均经候选对比打分（复用度 / 离线自足 / 依赖轻 / 场景匹配 / 可维护 / 生态），详细评分表见 技术选型.md。核心倾向：最大化复用现有代码、最小化新增依赖。</div>
+  <div class="card"><h2>技术栈全景</h2><div class="body">
+  <table>
+    <tr><th>层面</th><th>选型结论</th><th>备选（未选）</th><th>一句话理由</th></tr>
+    <tr><td>前端框架</td><td><span class="tag tg-a">Vite + 原生 TS</span></td><td>React / Vue / Next.js</td><td>原型已是纯 HTML，表单表格为主，引框架是净负担</td></tr>
+    <tr><td>后端框架</td><td><span class="tag tg-a">FastAPI + uvicorn</span></td><td>Flask / http.server</td><td>与 :8000 栈一致、原生 SSE、async 长任务</td></tr>
+    <tr><td>元数据</td><td><span class="tag tg-c">SQLite (stdlib, WAL)</span></td><td>Postgres / TinyDB</td><td>零外部服务、事务、结构化筛选</td></tr>
+    <tr><td>真相文件</td><td><span class="tag tg-a">原 JSON + .tmp 原子写</span></td><td>迁移数据库</td><td>NFR-08 不改结构 + 断点续传兼容</td></tr>
+    <tr><td>快照存储</td><td><span class="tag tg-p">不可变 JSON 文件 + 索引</span></td><td>全文存 DB / git</td><td>可手工 diff、成片可绑定</td></tr>
+    <tr><td>实时推送</td><td><span class="tag tg-a">SSE</span></td><td>WebSocket / 轮询</td><td>单向推送足够、断线续传简单、无额外依赖</td></tr>
+    <tr><td>进程管理</td><td><span class="tag tg-p">asyncio 子进程 + 锁</span></td><td>Celery / APScheduler</td><td>串行 1 任务，不需要队列中间件</td></tr>
+    <tr><td>日志</td><td><span class="tag tg-w">logging + 文件 + 环形队列</span></td><td>ELK / Loki</td><td>离线零依赖、错误不采样</td></tr>
+    <tr><td>配置</td><td><span class="tag tg-c">platform.json + 环境变量</span></td><td>YAML / DB</td><td>单人本机，文件最直接</td></tr>
+    <tr><td>测试</td><td><span class="tag tg-a">unittest（现有）</span></td><td>—</td><td>保持与现有测试兼容</td></tr>
+  </table>
+  </div></div>
+  <div class="grid2">
+  <div class="card"><h2>新增依赖（全部纯 Python）</h2><div class="body">
+  <div class="kv">
+    <b>fastapi</b> · <b>uvicorn</b> · <b>pydantic</b>（fastapi 依赖）<br>
+    sqlite3 / asyncio / logging / collections = 标准库，<b>零新增依赖</b><br>
+    前端：vite + typescript（node_modules 本地）<br><br>
+    运行时零外网：开发期一次安装，生产用 build 产物脱离 Node。
+  </div>
+  </div></div>
+  <div class="card"><h2>分期实施映射</h2><div class="body">
+  <div class="kv">
+    <span class="tag tg-a">P0</span> 快照 + 单镜重跑 + 队列可视化闭环（三件套）<br>
+    <span class="tag tg-c">P1</span> 剧本 / 后期 / 成片 / 资产完整生产管理<br>
+    <span class="tag tg-w">P2</span> 运维治理 + 备份恢复<br>
+    <span class="tag tg-p">P3</span> 时间轴视图 / 预设库 / :8899 只读集成<br><br>
+    详细设计待展开：DDL · Pydantic 模型 · 适配器签名 · SSE schema · 前端路由。
+  </div>
+  </div></div>
+  </div>
+</section>
+
+<!-- ⑥ 文档索引 -->
+<section class="panel" id="a6">
+  <div class="note">本阶段交付：概要设计 HLD + 技术选型 + 本架构图页。需求阶段交付物一并索引。所有文件在 output/admin-platform-design/ 下。</div>
+  <div class="doc-grid">
+    <a class="doc" href="HLD-概要设计.md"><span class="k">DESIGN · HLD v1.0</span><h3>概要设计文档</h3><p>五层架构、进程端口、接口边界、数据架构、7 项关键技术方案、需求追踪矩阵。</p></a>
+    <a class="doc" href="技术选型.md"><span class="k">DESIGN · SELECTION v1.0</span><h3>技术选型文档</h3><p>11 项选型候选对比打分、结论与回退路径、接口契约、依赖清单、技术风险。</p></a>
+    <a class="doc" href="架构图.html"><span class="k">DESIGN · VISUAL</span><h3>架构图（本页）</h3><p>6 张可切换视图：分层、部署、模块依赖、数据流、技术栈、索引。</p></a>
+    <a class="doc" href="../requirements/PRD-SRS.md"><span class="k">REQUIREMENTS · BASELINE v1.0</span><h3>PRD / SRS</h3><p>需求基线：28 条业务规则、31 条功能需求、24 项验收标准、追踪矩阵。</p></a>
+    <a class="doc" href="../requirements/流程图.html"><span class="k">REQUIREMENTS · FLOW</span><h3>流程图</h3><p>5 张流程视图：业务总流程、单镜状态机、快照时序、服务集成、阶段活动。</p></a>
+    <a class="doc" href="../requirements/用户故事清单.md"><span class="k">REQUIREMENTS · STORIES</span><h3>用户故事清单</h3><p>5 个 Epic、39 条故事，逐条 Given/When/Then 验收条件。</p></a>
+    <a class="doc" href="../requirements/需求评审与风险登记.md"><span class="k">REQUIREMENTS · REVIEW</span><h3>评审与风险登记</h3><p>决策登记 A-01~A-06、风险 R-01~R-12、基线冻结结论。</p></a>
+    <a class="doc" href="../index.html"><span class="k">PROTOTYPE · v1.0</span><h3>页面原型（终端风）</h3><p>9 页高保真原型，与架构设计对应的界面形态。</p></a>
+    <a class="doc" href="../DESIGN.md"><span class="k">DESIGN · 早期方案</span><h3>设计方案 v0.2</h3><p>最初的平台设计稿，含信息架构与页面清单。</p></a>
+  </div>
+</section>
+
+</main>
+<script>
+document.querySelectorAll('.tab').forEach(function(t){
+  t.addEventListener('click',function(){
+    document.querySelectorAll('.tab').forEach(function(x){x.classList.remove('active')});
+    document.querySelectorAll('.panel').forEach(function(x){x.classList.remove('active')});
+    t.classList.add('active');
+    document.getElementById(t.dataset.p).classList.add('active');
+  });
+});
+</script>
+</body>
+</html>

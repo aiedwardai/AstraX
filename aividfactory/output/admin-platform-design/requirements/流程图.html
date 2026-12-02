@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AIVidFactory 需求阶段 · 流程图与原型索引</title>
+<style>
+:root{--bg:#0b0f14;--s:#111820;--b:#21303f;--t:#d7e2f0;--t2:#93a5ba;--t3:#62758c;--a:#39d98a;--a-soft:#12362a;--ok:#39d98a;--ok-soft:#103228;--warn:#f0a83c;--warn-soft:#3a2a12;--purple:#b18cff;--purple-soft:#2a2042;--cyan:#57c8e8;--cyan-soft:#123139}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--t);font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;font-size:13px}
+header{background:var(--s);border-bottom:1px solid var(--b);padding:18px 30px 0;position:sticky;top:0;z-index:5}
+h1{font-size:19px;margin:0 0 3px}.sub{color:var(--t2);font-size:12px;margin-bottom:14px}
+.tabs{display:flex;gap:4px;flex-wrap:wrap}
+.tab{padding:8px 13px;border:1px solid transparent;border-bottom:0;border-radius:7px 7px 0 0;cursor:pointer;font-size:12px;color:var(--t2);background:transparent}
+.tab:hover{color:var(--t);background:#141d27}.tab.active{background:var(--bg);border-color:var(--b);color:var(--a);font-weight:600}
+main{padding:22px 30px 60px;max-width:1400px;margin:0 auto}
+.panel{display:none}.panel.active{display:block}
+.card{background:var(--s);border:1px solid var(--b);border-radius:10px;box-shadow:0 1px 2px rgba(16,24,40,.04);margin-bottom:16px}
+.card h2{font-size:14px;margin:0;padding:14px 17px;border-bottom:1px solid var(--b);font-weight:650}
+.card .body{padding:16px 17px}
+.note{background:var(--a-soft);border:1px solid #1e5a43;color:#39d98a;border-radius:8px;padding:9px 13px;font-size:11.5px;margin-bottom:16px}
+.doc-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.doc{padding:15px 16px;display:block;border:1px solid var(--b);border-radius:10px;background:var(--s);text-decoration:none;color:inherit;box-shadow:0 1px 2px rgba(16,24,40,.04)}
+.doc:hover{border-color:#1e5a43;transform:translateY(-1px)}
+.doc .k{font-size:10px;color:var(--a);font-weight:700;letter-spacing:.5px}.doc h3{font-size:13px;margin:6px 0 5px}.doc p{font-size:11px;color:var(--t2);margin:0;line-height:1.6}
+svg{display:block;width:100%;height:auto}
+.lbl{font-family:-apple-system,"PingFang SC",sans-serif;font-size:12px;fill:var(--t)}
+.lb2{font-family:-apple-system,"PingFang SC",sans-serif;font-size:11px;fill:var(--t2)}
+.lbm{font-family:ui-monospace,Menlo,monospace;font-size:11px}
+.ttl{font-size:12px;font-weight:600;fill:var(--t)}
+@media(max-width:900px){.doc-grid{grid-template-columns:1fr}main,header{padding-left:16px;padding-right:16px}}
+</style>
+</head>
+<body>
+<header>
+  <h1>AIVidFactory 需求阶段 · 流程图与原型索引</h1>
+  <div class="sub">5 张流程图 · 需求阶段交付物导航 · 状态：需求基线 v1.0（A-01/A-02/A-04 已确认，A-03 按建议默认执行）</div>
+  <div class="tabs">
+    <div class="tab active" data-p="p1">① 业务总流程</div>
+    <div class="tab" data-p="p2">② 单镜状态机</div>
+    <div class="tab" data-p="p3">③ 快照与重跑时序</div>
+    <div class="tab" data-p="p4">④ 服务集成架构</div>
+    <div class="tab" data-p="p5">⑤ 需求阶段活动</div>
+    <div class="tab" data-p="p6">交付物索引</div>
+  </div>
+</header>
+<main>
+
+<!-- ① 业务总流程 -->
+<section class="panel active" id="p1">
+  <div class="note">把现有 4 类入口的操作收拢为一条四阶段流水线；每阶段切换都有强制门禁，配置快照贯穿全程。</div>
+  <div class="card"><h2>业务总流程（含阶段门禁）</h2><div class="body">
+  <svg viewBox="0 0 1000 330" xmlns="http://www.w3.org/2000/svg">
+    <defs><marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M2 1L8 5L2 9" fill="none" stroke="#93a5ba" stroke-width="1.5" stroke-linecap="round"/></marker></defs>
+    <g><rect x="40" y="40" width="160" height="60" rx="9" fill="#12362a" stroke="#39d98a" stroke-width=".6"/><text class="ttl" x="120" y="64" text-anchor="middle">需求 / 配置</text><text class="lb2" x="120" y="84" text-anchor="middle">故事 · 参数 · 模板</text></g>
+    <g><rect x="230" y="40" width="160" height="60" rx="9" fill="#12362a" stroke="#39d98a" stroke-width=".6"/><text class="ttl" x="310" y="64" text-anchor="middle">1 剧本生成</text><text class="lb2" x="310" y="84" text-anchor="middle">LLM → episode.json</text></g>
+    <g><rect x="420" y="40" width="160" height="60" rx="9" fill="#12362a" stroke="#39d98a" stroke-width=".6"/><text class="ttl" x="500" y="64" text-anchor="middle">2 资产锁定</text><text class="lb2" x="500" y="84" text-anchor="middle">生图 · 筛选 · 重绘</text></g>
+    <g><rect x="610" y="40" width="160" height="60" rx="9" fill="#12362a" stroke="#39d98a" stroke-width=".6"/><text class="ttl" x="690" y="64" text-anchor="middle">3 渲染队列</text><text class="lb2" x="690" y="84" text-anchor="middle">H3 / Remotion / TTS</text></g>
+    <g><rect x="800" y="40" width="160" height="60" rx="9" fill="#12362a" stroke="#39d98a" stroke-width=".6"/><text class="ttl" x="880" y="64" text-anchor="middle">4 后期成片</text><text class="lb2" x="880" y="84" text-anchor="middle">超分 · 混音 · 压制</text></g>
+    <path d="M200 70 L226 70 M390 70 L416 70 M580 70 L606 70 M770 70 L796 70" fill="none" stroke="#93a5ba" stroke-width="1.5" marker-end="url(#ar)"/>
+    <path d="M120 100 L120 130 M310 100 L310 130 M500 100 L500 130 M690 100 L690 130 M880 100 L880 130" fill="none" stroke="#31445a" stroke-width=".5" stroke-dasharray="3 3"/>
+    <g><rect x="52" y="130" width="136" height="32" rx="6" fill="#1c2836" stroke="#62758c" stroke-width=".5"/><text class="lbm" x="120" y="150" text-anchor="middle" fill="#93a5ba">配置即资产</text></g>
+    <g><rect x="242" y="130" width="136" height="32" rx="6" fill="#103228" stroke="#39d98a" stroke-width=".5"/><text class="lbm" x="310" y="150" text-anchor="middle" fill="#39d98a">keep_alive:0</text></g>
+    <g><rect x="432" y="130" width="136" height="32" rx="6" fill="#103228" stroke="#39d98a" stroke-width=".5"/><text class="lbm" x="500" y="150" text-anchor="middle" fill="#39d98a">POST /free</text></g>
+    <g><rect x="622" y="130" width="136" height="32" rx="6" fill="#103228" stroke="#39d98a" stroke-width=".5"/><text class="lbm" x="690" y="150" text-anchor="middle" fill="#39d98a">并发=1 · 黑屏检测</text></g>
+    <g><rect x="812" y="130" width="136" height="32" rx="6" fill="#103228" stroke="#39d98a" stroke-width=".5"/><text class="lbm" x="880" y="150" text-anchor="middle" fill="#39d98a">终检 LUFS</text></g>
+    <rect x="40" y="210" width="920" height="46" rx="9" fill="#1c2836" stroke="#62758c" stroke-width=".5"/>
+    <text class="lbl" x="500" y="238" text-anchor="middle">配置快照 · 单镜重跑 · 断点续传 · 工序可回滚 · 0 swaps 红线</text>
+    <rect x="40" y="280" width="440" height="36" rx="7" fill="#103228" stroke="#39d98a" stroke-width=".5"/><text class="lbl" x="260" y="303" text-anchor="middle">成片库：QC 徽章 · A/B 对比 · 绑定快照</text>
+    <rect x="520" y="280" width="440" height="36" rx="7" fill="#2a2042" stroke="#b18cff" stroke-width=".5"/><text class="lbl" x="740" y="303" text-anchor="middle">系统运维：服务健康 · 资源水位 · 清场 · 日志</text>
+  </svg>
+  </div></div>
+</section>
+
+<!-- ② 单镜状态机 -->
+<section class="panel" id="p2">
+  <div class="note">失败隔离是硬规则：重试超限后标记 failed 并跳过，绝不阻塞后续队列；重置前必须先备份状态文件。</div>
+  <div class="card"><h2>单镜任务状态机</h2><div class="body">
+  <svg viewBox="0 0 1000 320" xmlns="http://www.w3.org/2000/svg">
+    <defs><marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M2 1L8 5L2 9" fill="none" stroke="#93a5ba" stroke-width="1.5" stroke-linecap="round"/></marker></defs>
+    <g><rect x="50" y="60" width="150" height="52" rx="9" fill="#1c2836" stroke="#93a5ba" stroke-width=".6"/><text class="ttl" x="125" y="91" text-anchor="middle">pending</text></g>
+    <g><rect x="320" y="60" width="150" height="52" rx="9" fill="#12362a" stroke="#39d98a" stroke-width=".6"/><text class="ttl" x="395" y="91" text-anchor="middle">running</text></g>
+    <g><rect x="790" y="60" width="150" height="52" rx="9" fill="#103228" stroke="#39d98a" stroke-width=".6"/><text class="ttl" x="865" y="91" text-anchor="middle">done</text></g>
+    <g><rect x="320" y="210" width="150" height="52" rx="9" fill="#3a2a12" stroke="#f0a83c" stroke-width=".6"/><text class="ttl" x="395" y="241" text-anchor="middle">retrying</text></g>
+    <g><rect x="560" y="210" width="150" height="52" rx="9" fill="#3d1a18" stroke="#ff6b5e" stroke-width=".6"/><text class="ttl" x="635" y="241" text-anchor="middle">failed</text></g>
+    <path d="M200 86 L314 86" fill="none" stroke="#93a5ba" stroke-width="1.5" marker-end="url(#ar2)"/><text class="lb2" x="257" y="78" text-anchor="middle">出队</text>
+    <path d="M470 86 L784 86" fill="none" stroke="#93a5ba" stroke-width="1.5" marker-end="url(#ar2)"/><text class="lb2" x="627" y="78" text-anchor="middle">校验通过</text>
+    <path d="M395 112 L395 204" fill="none" stroke="#f0a83c" stroke-width="1.5" marker-end="url(#ar2)"/><text class="lb2" x="420" y="160">黑屏/异常</text>
+    <path d="M470 236 L554 236" fill="none" stroke="#ff6b5e" stroke-width="1.5" marker-end="url(#ar2)"/><text class="lb2" x="512" y="228" text-anchor="middle">&gt;2 次</text>
+    <path d="M320 236 C220 236 220 120 318 96" fill="none" stroke="#f0a83c" stroke-width="1.5" marker-end="url(#ar2)"/><text class="lb2" x="230" y="180">≤2 次 · 清场后</text>
+    <path d="M560 236 C460 290 180 290 130 116" fill="none" stroke="#93a5ba" stroke-width="1.2" stroke-dasharray="5 4" marker-end="url(#ar2)"/><text class="lb2" x="320" y="290" text-anchor="middle">备份 state 后重置（二次确认）</text>
+    <rect x="790" y="210" width="160" height="52" rx="8" fill="#103228" stroke="#39d98a" stroke-width=".5"/><text class="lb2" x="870" y="231" text-anchor="middle">后续镜头继续</text><text class="lb2" x="870" y="249" text-anchor="middle">不阻塞队列</text>
+  </svg>
+  </div></div>
+</section>
+
+<!-- ③ 快照与重跑时序 -->
+<section class="panel" id="p3">
+  <div class="note">关键顺序：先测 TTS 时长定帧，再定 Remotion 的 durationInFrames；反向操作必然导致音画错位。</div>
+  <div class="card"><h2>配置快照 → 构建 → 成片绑定时序</h2><div class="body">
+  <svg viewBox="0 0 1000 350" xmlns="http://www.w3.org/2000/svg">
+    <defs><marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M2 1L8 5L2 9" fill="none" stroke="#93a5ba" stroke-width="1.4" stroke-linecap="round"/></marker></defs>
+    <g><rect x="35" y="30" width="120" height="36" rx="7" fill="#1c2836" stroke="#93a5ba" stroke-width=".5"/><text class="ttl" x="95" y="53" text-anchor="middle">制片人</text></g>
+    <g><rect x="225" y="30" width="120" height="36" rx="7" fill="#12362a" stroke="#39d98a" stroke-width=".5"/><text class="ttl" x="285" y="53" text-anchor="middle">配置模板台</text></g>
+    <g><rect x="425" y="30" width="120" height="36" rx="7" fill="#12362a" stroke="#39d98a" stroke-width=".5"/><text class="ttl" x="485" y="53" text-anchor="middle">队列引擎</text></g>
+    <g><rect x="625" y="30" width="120" height="36" rx="7" fill="#2a2042" stroke="#b18cff" stroke-width=".5"/><text class="ttl" x="685" y="53" text-anchor="middle">生成 / 后期</text></g>
+    <g><rect x="825" y="30" width="120" height="36" rx="7" fill="#103228" stroke="#39d98a" stroke-width=".5"/><text class="ttl" x="885" y="53" text-anchor="middle">成片库</text></g>
+    <path d="M95 66 L95 320 M285 66 L285 320 M485 66 L485 320 M685 66 L685 320 M885 66 L885 320" fill="none" stroke="#31445a" stroke-width=".5" stroke-dasharray="4 4"/>
+    <path d="M155 105 L279 105" fill="none" stroke="#93a5ba" stroke-width="1.5" marker-end="url(#ar3)"/><text class="lb2" x="217" y="97" text-anchor="middle">改文案 / 配色 / 音色</text>
+    <path d="M285 130 L285 162 L325 162" fill="none" stroke="#39d98a" stroke-width="1.5" marker-end="url(#ar3)"/><text class="lb2" x="360" y="156">生成不可变快照 vN</text>
+    <path d="M345 185 L479 185" fill="none" stroke="#93a5ba" stroke-width="1.5" marker-end="url(#ar3)"/><text class="lb2" x="412" y="177" text-anchor="middle">构建 / 单镜重跑</text>
+    <path d="M485 210 L679 210" fill="none" stroke="#93a5ba" stroke-width="1.5" marker-end="url(#ar3)"/><text class="lb2" x="582" y="202" text-anchor="middle">跳过 done · 末帧接力 · 黑屏检测</text>
+    <path d="M685 235 L879 235" fill="none" stroke="#93a5ba" stroke-width="1.5" marker-end="url(#ar3)"/><text class="lb2" x="782" y="227" text-anchor="middle">终检通过后入库</text>
+    <path d="M885 260 L885 285 L105 285 L105 268" fill="none" stroke="#39d98a" stroke-width="1.5" stroke-dasharray="4 3" marker-end="url(#ar3)"/><text class="lb2" x="500" y="279" text-anchor="middle">成片绑定快照 ID · 可 A/B 对比 · 可回滚指针</text>
+    <text class="lb2" x="95" y="310" text-anchor="middle">回滚只切指针</text><text class="lb2" x="885" y="310" text-anchor="middle">历史快照保留</text>
+  </svg>
+  </div></div>
+</section>
+
+<!-- ④ 服务集成架构 -->
+<section class="panel" id="p4">
+  <div class="note">平台只做编排与治理：不重写推理引擎，不引入云端组件，所有服务仅监听 127.0.0.1。</div>
+  <div class="card"><h2>本机服务集成架构</h2><div class="body">
+  <svg viewBox="0 0 1000 420" xmlns="http://www.w3.org/2000/svg">
+    <defs><marker id="ar4" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M2 1L8 5L2 9" fill="none" stroke="#93a5ba" stroke-width="1.3" stroke-linecap="round"/></marker></defs>
+    <rect x="30" y="30" width="940" height="370" rx="18" fill="#111820" stroke="#31445a" stroke-width=".6"/>
+    <text class="lb2" x="52" y="55">本机离线环境 · 127.0.0.1</text>
+    <rect x="55" y="70" width="890" height="52" rx="9" fill="#12362a" stroke="#39d98a" stroke-width=".6"/><text class="ttl" x="500" y="94" text-anchor="middle">AIVidFactory 后台管理平台（9 个模块）</text><text class="lb2" x="500" y="112" text-anchor="middle">项目 · 配置快照 · 队列 · 资产 · 成片 · 运维 · 设置</text>
+    <g><rect x="55" y="165" width="195" height="58" rx="8" fill="#12362a" stroke="#39d98a" stroke-width=".5"/><text class="ttl" x="152" y="189" text-anchor="middle">FastAPI 总控</text><text class="lbm" x="152" y="208" text-anchor="middle" fill="#39d98a">:8000</text></g>
+    <g><rect x="270" y="165" width="195" height="58" rx="8" fill="#3a2a12" stroke="#f0a83c" stroke-width=".5"/><text class="ttl" x="367" y="189" text-anchor="middle">Ollama</text><text class="lbm" x="367" y="208" text-anchor="middle" fill="#f0a83c">:11434 · qwen3:14b</text></g>
+    <g><rect x="485" y="165" width="195" height="58" rx="8" fill="#2a2042" stroke="#b18cff" stroke-width=".5"/><text class="ttl" x="582" y="189" text-anchor="middle">ComfyUI</text><text class="lbm" x="582" y="208" text-anchor="middle" fill="#b18cff">:8188 · Wild H3C</text></g>
+    <g><rect x="700" y="165" width="195" height="58" rx="8" fill="#103228" stroke="#39d98a" stroke-width=".5"/><text class="ttl" x="797" y="189" text-anchor="middle">Qwen3-TTS</text><text class="lbm" x="797" y="208" text-anchor="middle" fill="#39d98a">:8020</text></g>
+    <path d="M500 122 L152 159 M500 122 L367 159 M500 122 L582 159 M500 122 L797 159" fill="none" stroke="#93a5ba" stroke-width="1.2" marker-end="url(#ar4)"/>
+    <g><rect x="55" y="270" width="195" height="58" rx="8" fill="#1c2836" stroke="#62758c" stroke-width=".5"/><text class="ttl" x="152" y="294" text-anchor="middle">Remotion CLI</text><text class="lb2" x="152" y="313" text-anchor="middle">图文卡直出 1080p</text></g>
+    <g><rect x="270" y="270" width="195" height="58" rx="8" fill="#1c2836" stroke="#62758c" stroke-width=".5"/><text class="ttl" x="367" y="294" text-anchor="middle">h3-metal</text><text class="lb2" x="367" y="313" text-anchor="middle">FastH3 / Ref2VA · Metal</text></g>
+    <g><rect x="485" y="270" width="195" height="58" rx="8" fill="#1c2836" stroke="#62758c" stroke-width=".5"/><text class="ttl" x="582" y="294" text-anchor="middle">RealESRGAN</text><text class="lb2" x="582" y="313" text-anchor="middle">2x 超分 · 经封装脚本</text></g>
+    <g><rect x="700" y="270" width="195" height="58" rx="8" fill="#1c2836" stroke="#62758c" stroke-width=".5"/><text class="ttl" x="797" y="294" text-anchor="middle">FFmpeg / VT</text><text class="lb2" x="797" y="313" text-anchor="middle">混音 · 字幕 · 压制</text></g>
+    <path d="M152 223 L152 264 M367 223 L367 264 M582 223 L582 264 M797 223 L797 264" fill="none" stroke="#93a5ba" stroke-width="1.2" marker-end="url(#ar4)"/>
+    <rect x="55" y="355" width="840" height="30" rx="7" fill="#103228" stroke="#39d98a" stroke-width=".5"/><text class="lbm" x="475" y="375" text-anchor="middle" fill="#39d98a">SSD: 权重 261GB（软链去重） · logs/ · output/ · frames/ · queue_state.json</text>
+  </svg>
+  </div></div>
+</section>
+
+<!-- ⑤ 需求阶段活动 -->
+<section class="panel" id="p5">
+  <div class="note">本次用户访谈未面对面开展，以项目工作日志与实测记录作为「代理访谈」证据；该限制已登记在评审记录中。</div>
+  <div class="card"><h2>需求阶段活动与产出</h2><div class="body">
+  <svg viewBox="0 0 1000 300" xmlns="http://www.w3.org/2000/svg">
+    <defs><marker id="ar5" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M2 1L8 5L2 9" fill="none" stroke="#93a5ba" stroke-width="1.5" stroke-linecap="round"/></marker></defs>
+    <g><rect x="40" y="50" width="165" height="58" rx="9" fill="#12362a" stroke="#39d98a" stroke-width=".6"/><text class="ttl" x="122" y="75" text-anchor="middle">需求调研</text><text class="lb2" x="122" y="94" text-anchor="middle">文档 + 实测记录</text></g>
+    <g><rect x="235" y="50" width="165" height="58" rx="9" fill="#12362a" stroke="#39d98a" stroke-width=".6"/><text class="ttl" x="317" y="75" text-anchor="middle">用户访谈（代理）</text><text class="lb2" x="317" y="94" text-anchor="middle">操作日志与反馈</text></g>
+    <g><rect x="430" y="50" width="165" height="58" rx="9" fill="#12362a" stroke="#39d98a" stroke-width=".6"/><text class="ttl" x="512" y="75" text-anchor="middle">需求评审</text><text class="lb2" x="512" y="94" text-anchor="middle">草案待用户确认</text></g>
+    <g><rect x="625" y="50" width="165" height="58" rx="9" fill="#3a2a12" stroke="#f0a83c" stroke-width=".6"/><text class="ttl" x="707" y="75" text-anchor="middle">排风险</text><text class="lb2" x="707" y="94" text-anchor="middle">12 项风险登记</text></g>
+    <g><rect x="820" y="50" width="140" height="58" rx="9" fill="#103228" stroke="#39d98a" stroke-width=".6"/><text class="ttl" x="890" y="75" text-anchor="middle">基线冻结</text><text class="lb2" x="890" y="94" text-anchor="middle">待评审后</text></g>
+    <path d="M205 79 L231 79 M400 79 L426 79 M595 79 L621 79 M790 79 L816 79" fill="none" stroke="#93a5ba" stroke-width="1.5" marker-end="url(#ar5)"/>
+    <g><rect x="40" y="160" width="165" height="42" rx="7" fill="#1c2836" stroke="#62758c" stroke-width=".5"/><text class="lb2" x="122" y="186" text-anchor="middle">问题陈述 · 范围边界</text></g>
+    <g><rect x="235" y="160" width="165" height="42" rx="7" fill="#1c2836" stroke="#62758c" stroke-width=".5"/><text class="lb2" x="317" y="186" text-anchor="middle">39 条用户故事</text></g>
+    <g><rect x="430" y="160" width="165" height="42" rx="7" fill="#1c2836" stroke="#62758c" stroke-width=".5"/><text class="lb2" x="512" y="186" text-anchor="middle">A-01~A-04 待确认</text></g>
+    <g><rect x="625" y="160" width="165" height="42" rx="7" fill="#1c2836" stroke="#62758c" stroke-width=".5"/><text class="lb2" x="707" y="186" text-anchor="middle">R-01~R-12 缓解措施</text></g>
+    <g><rect x="820" y="160" width="140" height="42" rx="7" fill="#103228" stroke="#39d98a" stroke-width=".5"/><text class="lb2" x="890" y="186" text-anchor="middle">SRS v1.0</text></g>
+    <path d="M122 108 L122 154 M317 108 L317 154 M512 108 L512 154 M707 108 L707 154 M890 108 L890 154" fill="none" stroke="#31445a" stroke-width=".5" stroke-dasharray="3 3"/>
+    <text class="ttl" x="500" y="250" text-anchor="middle">交付物：PRD/SRS · 用户故事清单 · 流程图 · 原型图 · 需求清单 · 业务规则 · 验收标准</text>
+  </svg>
+  </div></div>
+</section>
+
+<!-- ⑥ 交付物索引 -->
+<section class="panel" id="p6">
+  <div class="note">上一阶段的设计原型已保留，可直接打开；本阶段文档为需求基线草案，评审通过后冻结为 v1.0。</div>
+  <div class="doc-grid">
+    <a class="doc" href="PRD-SRS.md"><div class="k">交付物 01</div><h3>PRD / SRS 主文档</h3><p>价值、范围、非目标、硬约束、28 条业务规则、8 类功能需求、10 项非功能需求、一票否决红线与分模块验收标准。</p></a>
+    <a class="doc" href="用户故事清单.md"><div class="k">交付物 02</div><h3>用户故事清单</h3><p>5 个 Epic、39 条故事，P0 19 / P1 13 / P2 7，逐条 Given/When/Then 验收条件。</p></a>
+    <a class="doc" href="流程图.html"><div class="k">交付物 03</div><h3>流程图（本页）</h3><p>业务总流程、单镜状态机、快照重跑时序、服务集成架构、需求阶段活动 5 张图。</p></a>
+    <a class="doc" href="../index.html"><div class="k">交付物 04</div><h3>原型图（9 页）</h3><p>总览 / 项目列表 / 项目详情 / 渲染队列 / 配置模板台 / 资产库 / 成片库 / 系统运维 / 系统设置，可切换。</p></a>
+    <a class="doc" href="需求评审与风险登记.md"><div class="k">交付物 05</div><h3>需求评审与风险登记</h3><p>评审结论、A-01~A-04 待确认问题、R-01~R-12 风险与触发指标、基线冻结条件。</p></a>
+    <a class="doc" href="../DESIGN.md"><div class="k">参考</div><h3>上一阶段设计方案</h3><p>信息架构、页面规格、状态机、数据模型、分期建议与 4 个设计取舍。</p></a>
+  </div>
+</section>
+
+</main>
+<script>
+(function(){
+  document.addEventListener('click',function(e){
+    var t=e.target.closest('.tab'); if(!t)return;
+    document.querySelectorAll('.tab').forEach(function(n){n.classList.toggle('active',n===t)});
+    document.querySelectorAll('.panel').forEach(function(p){p.classList.toggle('active',p.id===t.dataset.p)});
+    window.scrollTo({top:0,behavior:'instant'});
+  });
+})();
+</script>
+</body>
+</html>

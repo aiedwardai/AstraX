@@ -1,0 +1,682 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AIVidFactory 后台管理平台 · 设计稿 v0.1</title>
+<style>
+:root{
+  --bg:#0b0f14; --surface:#111820; --surface-2:#0f151d; --border:#21303f; --border-strong:#31445a;
+  --text:#d7e2f0; --text-2:#93a5ba; --text-3:#62758c;
+  --accent:#39d98a; --accent-soft:#12362a; --accent-hover:#2fc077;
+  --ok:#39d98a; --ok-soft:#103228; --warn:#f0a83c; --warn-soft:#3a2a12; --err:#ff6b5e; --err-soft:#3d1a18;
+  --purple:#b18cff; --purple-soft:#2a2042; --cyan:#57c8e8; --cyan-soft:#123139;
+  --shadow:0 1px 2px rgba(0,0,0,.35),0 4px 14px rgba(0,0,0,.25);
+  --radius:10px;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{background:var(--bg);color:var(--text);font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,"PingFang SC","Microsoft YaHei",monospace;font-size:12.5px;line-height:1.5;-webkit-font-smoothing:antialiased}
+a{color:inherit;text-decoration:none}
+.icon{width:16px;height:16px;flex:0 0 auto;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.app{display:flex;min-height:100vh}
+
+/* ---------- sidebar ---------- */
+.sidebar{width:234px;flex:0 0 234px;background:var(--surface);border-right:1px solid var(--border);height:100vh;position:sticky;top:0;display:flex;flex-direction:column;overflow-y:auto}
+.brand{padding:20px 18px 16px;display:flex;align-items:center;gap:10px;border-bottom:1px solid var(--border)}
+.brand-mark{width:32px;height:32px;border-radius:9px;background:var(--accent);display:flex;align-items:center;justify-content:center;color:#0b0f14;font-weight:700;font-size:14px;letter-spacing:-.5px}
+.brand-name{font-size:14px;font-weight:700;letter-spacing:-.2px}
+.brand-sub{font-size:10.5px;color:var(--text-3);margin-top:1px}
+.nav{padding:12px 10px 24px;flex:1}
+.nav-group{margin-bottom:14px}
+.nav-label{font-size:10.5px;color:var(--text-3);font-weight:600;letter-spacing:.6px;padding:6px 10px 7px}
+.nav-item{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:7px;color:var(--text-2);cursor:pointer;font-size:12.5px;margin:1px 0;transition:.15s}
+.nav-item:hover{background:var(--surface-2);color:var(--text)}
+.nav-item.active{background:var(--accent-soft);color:var(--accent);font-weight:600}
+.nav-item .badge{margin-left:auto;font-size:10px;background:var(--err-soft);color:var(--err);padding:1px 6px;border-radius:9px;font-weight:600}
+.side-foot{border-top:1px solid var(--border);padding:12px 16px;font-size:10.5px;color:var(--text-3);display:flex;align-items:center;gap:7px}
+.dot{width:7px;height:7px;border-radius:50%;background:var(--ok);display:inline-block;flex:0 0 auto}
+
+/* ---------- main ---------- */
+.main{flex:1;min-width:0}
+.topbar{height:58px;background:rgba(17,24,32,.92);backdrop-filter:blur(8px);border-bottom:1px solid var(--border);display:flex;align-items:center;gap:14px;padding:0 28px;position:sticky;top:0;z-index:20}
+.crumb{font-size:12px;color:var(--text-3)}
+.crumb b{color:var(--text);font-weight:600}
+.top-spacer{flex:1}
+.search{display:flex;align-items:center;gap:8px;border:1px solid var(--border);background:var(--surface-2);border-radius:7px;padding:6px 10px;color:var(--text-3);font-size:11.5px;width:190px}
+.search input{border:0;background:transparent;outline:none;font-size:11.5px;color:var(--text);width:100%}
+.env-pill{display:flex;align-items:center;gap:6px;border:1px solid var(--border);border-radius:20px;padding:5px 11px;font-size:11px;color:var(--text-2);background:var(--surface)}
+.avatar{width:29px;height:29px;border-radius:50%;background:#e8ecf5;color:#b18cff;font-size:11px;font-weight:700;display:flex;align-items:center;justify-content:center}
+.content{padding:22px 28px 64px;max-width:1560px;margin:0 auto}
+.view{display:none;animation:fade .22s ease}
+.view.active{display:block}
+@keyframes fade{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+.design-note{display:flex;align-items:center;gap:9px;background:var(--accent-soft);border:1px solid #1e5a43;color:#39d98a;border-radius:8px;padding:8px 13px;font-size:11.5px;margin-bottom:20px}
+.design-note b{font-weight:700}
+
+/* ---------- generic ---------- */
+.page-head{display:flex;align-items:flex-start;gap:14px;margin-bottom:18px}
+.page-head h1{font-size:21px;margin:0 0 4px;letter-spacing:-.4px;font-weight:700}
+.page-head p{margin:0;color:var(--text-2);font-size:12px}
+.page-head .actions{margin-left:auto;display:flex;gap:8px;align-items:center}
+.btn{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--border-strong);background:var(--surface);color:var(--text);border-radius:7px;padding:7px 12px;font-size:12px;cursor:pointer;font-weight:500;transition:.15s;white-space:nowrap}
+.btn:hover{border-color:#3d5468;background:var(--surface-2)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#0b0f14}
+.btn.primary:hover{background:var(--accent-hover);border-color:var(--accent-hover)}
+.btn.danger{color:var(--err);border-color:#6d332f;background:var(--err-soft)}
+.btn.sm{padding:4px 9px;font-size:11px;border-radius:6px}
+.btn.icon-only{padding:7px}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);box-shadow:var(--shadow)}
+.card-head{padding:14px 17px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:10px}
+.card-head h3{margin:0;font-size:13.5px;font-weight:650}
+.card-head .sub{font-size:11px;color:var(--text-3);margin-left:4px}
+.card-head .right{margin-left:auto;font-size:11px;color:var(--text-3)}
+.card-body{padding:16px 17px}
+.sec-title{font-size:13px;font-weight:650;margin:24px 0 11px;display:flex;align-items:center;gap:8px}
+.sec-title:first-child{margin-top:0}
+.sec-title .hint{font-weight:400;color:var(--text-3);font-size:11px}
+.grid{display:grid;gap:14px}
+.g4{grid-template-columns:repeat(4,minmax(0,1fr))}
+.g3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.g2{grid-template-columns:minmax(0,1.45fr) minmax(0,1fr)}
+.g2e{grid-template-columns:repeat(2,minmax(0,1fr))}
+@media(max-width:1180px){.g4{grid-template-columns:repeat(2,minmax(0,1fr))}.g2,.g3,.g2e{grid-template-columns:1fr}}
+.chip{display:inline-flex;align-items:center;gap:4px;border-radius:5px;padding:2px 7px;font-size:10.5px;font-weight:600;white-space:nowrap}
+.chip.ok{background:var(--ok-soft);color:var(--ok)}
+.chip.warn{background:var(--warn-soft);color:var(--warn)}
+.chip.err{background:var(--err-soft);color:var(--err)}
+.chip.info{background:var(--accent-soft);color:var(--accent)}
+.chip.purple{background:var(--purple-soft);color:var(--purple)}
+.chip.cyan{background:var(--cyan-soft);color:var(--cyan)}
+.chip.neutral{background:#1b2733;color:var(--text-2)}
+table{width:100%;border-collapse:collapse;font-size:11.8px}
+th{text-align:left;color:var(--text-3);font-weight:600;font-size:10.5px;padding:9px 12px;border-bottom:1px solid var(--border);white-space:nowrap;background:var(--surface-2)}
+td{padding:10px 12px;border-bottom:1px solid #1b2733;vertical-align:middle;color:var(--text)}
+tr:last-child td{border-bottom:0}
+tbody tr:hover{background:#141d27}
+.mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:11px}
+.muted{color:var(--text-3)}
+.strong{font-weight:650}
+.right{text-align:right}
+.mini-link{color:var(--accent);font-size:11px;cursor:pointer}
+.mini-link:hover{text-decoration:underline}
+.bar{height:5px;background:#1c2836;border-radius:4px;overflow:hidden;min-width:70px}
+.bar>i{display:block;height:100%;background:var(--accent);border-radius:4px}
+.bar.ok>i{background:var(--ok)} .bar.warn>i{background:var(--warn)} .bar.err>i{background:var(--err)}
+.empty{color:var(--text-3);font-size:11px;padding:8px 0}
+
+/* ---------- dashboard ---------- */
+.kpi{padding:16px 17px;position:relative;overflow:hidden}
+.kpi .label{font-size:11.5px;color:var(--text-2);display:flex;align-items:center;gap:7px}
+.kpi .val{font-size:25px;font-weight:700;letter-spacing:-.8px;margin:9px 0 2px;line-height:1.1}
+.kpi .val small{font-size:12px;font-weight:500;color:var(--text-3);letter-spacing:0}
+.kpi .sub{font-size:10.5px;color:var(--text-3)}
+.kpi .spark{position:absolute;right:14px;bottom:13px;opacity:.9}
+.service-strip{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:18px}
+.svc-mini{display:flex;align-items:center;gap:7px;background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:7px 11px;font-size:11px;box-shadow:var(--shadow)}
+.svc-mini b{font-weight:600}
+.svc-mini span{color:var(--text-3);font-size:10.5px}
+.dot.warn{background:var(--warn)} .dot.err{background:var(--err)} .dot.idle{background:#31445a}
+.stage-row{display:flex;align-items:center;gap:12px;padding:11px 0;border-bottom:1px solid #1b2733}
+.stage-row:last-child{border-bottom:0}
+.stage-no{width:26px;height:26px;border-radius:7px;background:var(--accent-soft);color:var(--accent);display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;flex:0 0 auto}
+.stage-row.done .stage-no{background:var(--ok-soft);color:var(--ok)}
+.stage-main{min-width:0;flex:1}
+.stage-main .t{font-size:12px;font-weight:600;display:flex;gap:7px;align-items:center}
+.stage-main .d{font-size:10.5px;color:var(--text-3);margin-top:2px}
+.timeline-item{display:flex;gap:10px;padding:8px 0;border-bottom:1px solid #1b2733;font-size:11px}
+.timeline-item:last-child{border-bottom:0}
+.timeline-item .tm{color:var(--text-3);width:46px;flex:0 0 auto;font-size:10.5px}
+.timeline-item .tx{flex:1;color:var(--text-2)}
+.timeline-item .tx b{color:var(--text);font-weight:600}
+
+/* ---------- mold cards ---------- */
+.mold{padding:17px;cursor:pointer;transition:.15s}
+.mold:hover{border-color:#1e5a43;transform:translateY(-1px)}
+.mold .top{display:flex;align-items:center;gap:9px;margin-bottom:10px}
+.mold .ic{width:30px;height:30px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:12px}
+.mold h4{margin:0;font-size:13px}
+.mold p{margin:0 0 12px;color:var(--text-2);font-size:11.5px;line-height:1.6;min-height:55px}
+.mold .foot{display:flex;gap:5px;flex-wrap:wrap}
+
+/* ---------- stepper ---------- */
+.stepper{display:flex;align-items:stretch;gap:0;padding:16px 17px;margin-bottom:14px}
+.step{flex:1;position:relative;padding-right:14px}
+.step:not(:last-child):after{content:"";position:absolute;left:calc(50% + 18px);right:8px;top:15px;height:1px;background:var(--border-strong)}
+.step .c{width:30px;height:30px;border-radius:50%;background:var(--ok);color:#0b0f14;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;margin:0 auto 7px;position:relative;z-index:1}
+.step.current .c{background:var(--accent);box-shadow:0 0 0 4px var(--accent-soft)}
+.step.pending .c{background:#1c2836;color:var(--text-3)}
+.step .n{text-align:center;font-size:11.5px;font-weight:600}
+.step .g{text-align:center;font-size:10px;color:var(--text-3);margin-top:2px}
+
+/* ---------- queue ---------- */
+.toolbar{display:flex;align-items:center;gap:9px;flex-wrap:wrap;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:11px 14px;margin-bottom:14px}
+.toolbar .sep{width:1px;height:20px;background:var(--border)}
+.toolbar .field{display:flex;align-items:center;gap:6px;font-size:11px;color:var(--text-2)}
+.stat-mini{display:flex;gap:14px;align-items:center;font-size:11px;color:var(--text-2)}
+.stat-mini b{font-size:16px;color:var(--text);display:block;font-weight:700;line-height:1.3}
+.code{background:#0a1017;border:1px solid var(--border);border-radius:7px;padding:11px 13px;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:10.5px;color:#a9bad0;line-height:1.7;overflow:auto;white-space:pre}
+
+/* ---------- config studio ---------- */
+.studio{display:grid;grid-template-columns:208px minmax(0,1fr) 300px;gap:14px;align-items:start}
+@media(max-width:1280px){.studio{grid-template-columns:1fr}}
+.tpl{padding:9px 11px;border:1px solid transparent;border-radius:7px;cursor:pointer;margin-bottom:3px}
+.tpl:hover{background:var(--surface-2)}
+.tpl.active{background:var(--accent-soft);border-color:#1e5a43}
+.tpl .t{font-size:11.5px;font-weight:600;display:flex;align-items:center;gap:6px}
+.tpl .d{font-size:10px;color:var(--text-3);margin-top:2px}
+.form-row{display:grid;grid-template-columns:88px minmax(0,1fr);gap:12px;align-items:center;margin-bottom:12px}
+.form-row label{font-size:11.5px;color:var(--text-2)}
+.input,select,textarea{width:100%;border:1px solid var(--border-strong);border-radius:6px;background:var(--surface);padding:7px 9px;font-size:11.5px;color:var(--text);outline:none;font-family:inherit}
+.input:focus,select:focus,textarea:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(57,217,138,.12)}
+textarea{resize:vertical;min-height:74px;line-height:1.6}
+.form-sec{border-bottom:1px solid #1b2733;padding-bottom:13px;margin-bottom:13px}
+.form-sec:last-child{border-bottom:0;margin-bottom:0}
+.form-sec .h{font-size:11px;font-weight:700;color:var(--text);margin-bottom:11px;display:flex;align-items:center;gap:6px}
+.form-sec .h:before{content:"";width:3px;height:12px;border-radius:2px;background:var(--accent)}
+.swatches{display:flex;gap:6px;align-items:center}
+.sw{width:22px;height:22px;border-radius:6px;border:2px solid transparent;cursor:pointer}
+.sw.on{border-color:var(--accent);box-shadow:0 0 0 2px #111820 inset}
+input[type=range]{width:100%;accent-color:var(--accent)}
+.preview-frame{aspect-ratio:16/9;background:linear-gradient(160deg,#08131f 0%,#102438 55%,#07101c 100%);border-radius:8px;position:relative;overflow:hidden;color:#d7e2f0;padding:16px;display:flex;flex-direction:column}
+.preview-frame:before{content:"";position:absolute;inset:0;background-image:linear-gradient(rgba(90,160,240,.09) 1px,transparent 1px),linear-gradient(90deg,rgba(90,160,240,.09) 1px,transparent 1px);background-size:20px 20px}
+.preview-frame .phead{position:relative;font-size:10px;letter-spacing:2px;color:#57c8e8;opacity:.85}
+.preview-frame .ptitle{position:relative;font-size:17px;font-weight:700;margin-top:7px;letter-spacing:.5px}
+.pdiagram{position:relative;flex:1;display:flex;align-items:center;justify-content:center;gap:8px}
+.pbox{width:42px;height:42px;border:1.5px solid #57c8e8;border-radius:8px;background:rgba(30,110,210,.22);display:flex;align-items:center;justify-content:center;font-size:9px;color:#a9bad0}
+.parrow{color:#f0a83c;font-size:15px}
+.psub{position:relative;background:rgba(0,0,0,.35);border-radius:4px;padding:5px 7px;font-size:9.5px;color:#d7e2f0;text-align:center}
+.pmeta{position:absolute;right:9px;top:9px;background:rgba(0,0,0,.4);border-radius:4px;padding:2px 6px;font-size:8.5px;color:#93a5ba}
+.snap-item{display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid #1b2733;font-size:11px}
+.snap-item:last-child{border-bottom:0}
+.snap-item .v{font-weight:700;color:var(--accent);width:26px}
+
+/* ---------- assets ---------- */
+.asset-card{padding:0;overflow:hidden}
+.asset-thumb{height:104px;position:relative;display:flex;align-items:center;justify-content:center;color:#d7e2f0;font-size:24px;font-weight:700;letter-spacing:1px}
+.asset-thumb .lock{position:absolute;right:9px;top:9px;background:#0b0f14;color:var(--ok);border-radius:5px;padding:2px 7px;font-size:10px;font-weight:700}
+.asset-body{padding:12px 13px}
+.asset-body h4{margin:0 0 3px;font-size:12.5px}
+.asset-body p{margin:0 0 10px;font-size:10.5px;color:var(--text-3)}
+.asset-body .row{display:flex;align-items:center;gap:6px}
+.weight-row{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid #1b2733;font-size:11.5px}
+.weight-row:last-child{border-bottom:0}
+.weight-row .nm{width:158px;flex:0 0 auto;font-weight:600}
+.weight-row .bar{flex:1}
+.weight-row .sz{width:70px;text-align:right;color:var(--text-2);font-size:10.5px}
+
+/* ---------- outputs ---------- */
+.video-card{overflow:hidden}
+.video-thumb{height:132px;position:relative;display:flex;align-items:center;justify-content:center;color:#d7e2f0}
+.play{width:38px;height:38px;border-radius:50%;background:rgba(57,217,138,.15);border:1.5px solid rgba(57,217,138,.6);display:flex;align-items:center;justify-content:center;font-size:13px;padding-left:3px}
+.video-thumb .dur{position:absolute;right:9px;bottom:9px;background:rgba(0,0,0,.55);border-radius:4px;padding:2px 6px;font-size:10px}
+.video-body{padding:13px 14px}
+.video-body h4{margin:0 0 5px;font-size:12.5px}
+.video-body .meta{font-size:10.5px;color:var(--text-3);margin-bottom:10px}
+.qc-row{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:11px}
+
+/* ---------- ops ---------- */
+.svc-card{padding:13px 14px}
+.svc-card .top{display:flex;align-items:center;gap:8px;margin-bottom:9px}
+.svc-card .top b{font-size:12px}
+.svc-card .port{font-family:ui-monospace,monospace;color:var(--text-3);font-size:10.5px;margin-left:auto}
+.svc-card .meta{font-size:10.5px;color:var(--text-3);line-height:1.8}
+.svc-card .foot{display:flex;gap:6px;margin-top:10px;border-top:1px solid #1b2733;padding-top:9px}
+.gauge{margin-bottom:14px}
+.gauge .l{display:flex;justify-content:space-between;font-size:11px;margin-bottom:6px}
+.gauge .l b{font-weight:650}
+.gauge .bar{height:7px}
+.gauge .note{font-size:10px;color:var(--text-3);margin-top:4px}
+.log{background:#0a1017;border:1px solid var(--border);border-radius:7px;padding:12px 14px;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:10.5px;line-height:1.85;color:#a9bad0;max-height:210px;overflow:auto}
+.log .ts{color:#62758c}
+.log .lv-ok{color:var(--ok);font-weight:700}
+.log .lv-warn{color:var(--warn);font-weight:700}
+.log .lv-err{color:var(--err);font-weight:700}
+.gate-warn{background:var(--warn-soft);border:1px solid #5a411c;border-radius:7px;padding:9px 12px;font-size:11px;color:#f0a83c;display:flex;gap:8px;align-items:flex-start;margin-top:11px}
+</style>
+</head>
+<body>
+<svg style="display:none" xmlns="http://www.w3.org/2000/svg">
+<symbol id="i-dash" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></symbol>
+<symbol id="i-folder" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></symbol>
+<symbol id="i-flow" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="6" rx="1.5"/><rect x="14" y="15" width="7" height="6" rx="1.5"/><path d="M6.5 9v5a3 3 0 0 0 3 3H14"/></symbol>
+<symbol id="i-queue" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/><circle cx="18" cy="18" r="2"/></symbol>
+<symbol id="i-slider" viewBox="0 0 24 24"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></symbol>
+<symbol id="i-assets" viewBox="0 0 24 24"><path d="M12 3 3 8l9 5 9-5z"/><path d="M3 13l9 5 9-5"/></symbol>
+<symbol id="i-film" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 4v16M17 4v16M3 9h4M17 9h4M3 15h4M17 15h4"/></symbol>
+<symbol id="i-ops" viewBox="0 0 24 24"><path d="M3 12h4l2-6 4 12 2-6h6"/></symbol>
+<symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.88l.06.06-2 2-.06-.06a1.7 1.7 0 0 0-1.88-.34 1.7 1.7 0 0 0-1 1.56V21h-3v-.1a1.7 1.7 0 0 0-1-1.56 1.7 1.7 0 0 0-1.88.34l-.06.06-2-2 .06-.06A1.7 1.7 0 0 0 7.26 15a1.7 1.7 0 0 0-1.56-1H5v-3h.7a1.7 1.7 0 0 0 1.56-1 1.7 1.7 0 0 0-.34-1.88l-.06-.06 2-2 .06.06A1.7 1.7 0 0 0 10 6.66 1.7 1.7 0 0 0 11 5.1V5h3v.1a1.7 1.7 0 0 0 1 1.56 1.7 1.7 0 0 0 1.88-.34l.06-.06 2 2-.06.06A1.7 1.7 0 0 0 18.54 10a1.7 1.7 0 0 0 1.56 1H21v3h-.1a1.7 1.7 0 0 0-1.5 1z"/></symbol>
+<symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+<symbol id="i-play" viewBox="0 0 24 24"><path d="M7 4l12 8-12 8z"/></symbol>
+<symbol id="i-pause" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></symbol>
+<symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></symbol>
+<symbol id="i-check" viewBox="0 0 24 24"><path d="M4 12l5 5L20 6"/></symbol>
+</svg>
+
+<div class="app">
+  <!-- ============ SIDEBAR ============ -->
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="brand-mark">AV</div>
+      <div><div class="brand-name">AIVidFactory</div><div class="brand-sub">生产管理平台 · 终端风 v1.0</div></div>
+    </div>
+    <nav class="nav">
+      <div class="nav-group">
+        <div class="nav-label">工作台</div>
+        <div class="nav-item active" data-view="dashboard"><svg class="icon"><use href="#i-dash"/></svg>总览</div>
+      </div>
+      <div class="nav-group">
+        <div class="nav-label">生产</div>
+        <div class="nav-item" data-view="projects"><svg class="icon"><use href="#i-folder"/></svg>项目列表</div>
+        <div class="nav-item" data-view="detail"><svg class="icon"><use href="#i-flow"/></svg>项目详情</div>
+        <div class="nav-item" data-view="queue"><svg class="icon"><use href="#i-queue"/></svg>渲染队列<span class="badge">1</span></div>
+        <div class="nav-item" data-view="studio"><svg class="icon"><use href="#i-slider"/></svg>配置模板台</div>
+      </div>
+      <div class="nav-group">
+        <div class="nav-label">资源</div>
+        <div class="nav-item" data-view="assets"><svg class="icon"><use href="#i-assets"/></svg>资产库</div>
+        <div class="nav-item" data-view="outputs"><svg class="icon"><use href="#i-film"/></svg>成片库</div>
+      </div>
+      <div class="nav-group">
+        <div class="nav-label">系统</div>
+        <div class="nav-item" data-view="ops"><svg class="icon"><use href="#i-ops"/></svg>系统运维<span class="badge">2</span></div>
+        <div class="nav-item" data-view="settings"><svg class="icon"><use href="#i-gear"/></svg>系统设置</div>
+      </div>
+    </nav>
+    <div class="side-foot"><span class="dot"></span>本机离线运行 · 127.0.0.1</div>
+  </aside>
+
+  <!-- ============ MAIN ============ -->
+  <main class="main">
+    <header class="topbar">
+      <div class="crumb">AIVidFactory / <b id="crumb">总览</b></div>
+      <div class="top-spacer"></div>
+      <div class="search"><svg class="icon"><use href="#i-dash"/></svg><input placeholder="搜索项目 / 镜头 / 快照"></div>
+      <div class="env-pill"><span class="dot"></span>Apple M5 Max · 64GB</div>
+      <div class="avatar">ED</div>
+    </header>
+
+    <div class="content">
+      <div class="design-note"><svg class="icon"><use href="#i-check"/></svg><span><b>需求基线 v1.0 · 终端风原型，未实施。</b>　决策已确认：独立平台 / P0 三件套 / 单人免登录 / 终端视觉。左侧导航可切换 9 个页面；数据为基于本项目实测记录构造的示意数据。</span></div>
+
+      <!-- ========== 1. 总览 ========== -->
+      <section class="view active" id="view-dashboard">
+        <div class="page-head">
+          <div><h1>总览</h1><p>本地离线生产环境 · 一天的生产状态一屏看全</p></div>
+          <div class="actions"><button class="btn"><svg class="icon"><use href="#i-refresh"/></svg>刷新状态</button><button class="btn primary" data-goto="queue"><svg class="icon"><use href="#i-play"/></svg>启动夜间队列</button></div>
+        </div>
+
+        <div class="grid g4" style="margin-bottom:14px">
+          <div class="card kpi"><div class="label">今日成片</div><div class="val">3 <small>部</small></div><div class="sub">较昨日 +1 · 均为 1080p / 24fps</div><svg class="spark" width="76" height="30" viewBox="0 0 76 30"><polyline points="0,24 13,20 26,22 39,13 52,16 65,8 76,5" fill="none" stroke="#39d98a" stroke-width="2"/></svg></div>
+          <div class="card kpi"><div class="label">队列成功率</div><div class="val">100<small>%</small></div><div class="sub">24/24 镜头 · 通宵 26.7 分钟</div><svg class="spark" width="76" height="30" viewBox="0 0 76 30"><polyline points="0,8 13,8 26,9 39,8 52,8 65,8 76,8" fill="none" stroke="#39d98a" stroke-width="2"/></svg></div>
+          <div class="card kpi"><div class="label">可用内存</div><div class="val">38.4 <small>GB</small></div><div class="sub">swap 0 · 清场后基线 25.5 GB</div><svg class="spark" width="76" height="30" viewBox="0 0 76 30"><polyline points="0,9 13,11 26,8 39,20 52,19 65,10 76,9" fill="none" stroke="#b18cff" stroke-width="2"/></svg></div>
+          <div class="card kpi"><div class="label">磁盘水位</div><div class="val">298 <small>/ 320 GB</small></div><div class="sub">权重 261 GB 已软链去重</div><svg class="spark" width="76" height="30" viewBox="0 0 76 30"><polyline points="0,25 13,23 26,20 39,18 52,14 65,12 76,10" fill="none" stroke="#f0a83c" stroke-width="2"/></svg></div>
+        </div>
+
+        <div class="service-strip">
+          <div class="svc-mini"><span class="dot"></span><b>Ollama</b><span>:11434 · qwen3:14b</span></div>
+          <div class="svc-mini"><span class="dot"></span><b>ComfyUI</b><span>:8188 · Wild H3C</span></div>
+          <div class="svc-mini"><span class="dot"></span><b>Qwen3-TTS</b><span>:8020</span></div>
+          <div class="svc-mini"><span class="dot"></span><b>FastAPI</b><span>:8000</span></div>
+          <div class="svc-mini"><span class="dot"></span><b>Web 工作台</b><span>:3000</span></div>
+          <div class="svc-mini"><span class="dot idle"></span><b>微调台</b><span>:8899 · 未启动</span></div>
+        </div>
+
+        <div class="grid g2">
+          <div class="card">
+            <div class="card-head"><h3>生产流水线概览</h3><span class="sub">阶段互斥 · 切换需清场</span><span class="right mini-link" data-goto="detail">查看项目 →</span></div>
+            <div class="card-body" style="padding-top:5px;padding-bottom:5px">
+              <div class="stage-row done"><div class="stage-no"><svg class="icon" style="width:13px;height:13px"><use href="#i-check"/></svg></div><div class="stage-main"><div class="t">阶段 1 · 剧本生成 <span class="chip ok">已完成</span></div><div class="d">Ollama qwen3:14b · 5 镜分镜 · 16.2s · 已 keep_alive:0 卸载</div></div></div>
+              <div class="stage-row done"><div class="stage-no"><svg class="icon" style="width:13px;height:13px"><use href="#i-check"/></svg></div><div class="stage-main"><div class="t">阶段 2 · 资产锁定 <span class="chip ok">已完成</span></div><div class="d">Z-Image-Turbo BF16 · 人工筛选 3 分钟 · 已 POST /free</div></div></div>
+              <div class="stage-row"><div class="stage-no">3</div><div class="stage-main"><div class="t">阶段 3 · 渲染队列 <span class="chip info">运行中</span></div><div class="d">Ref2VA + FastH3 + Remotion · 并发 1 · 3/5 镜完成</div><div class="bar" style="margin-top:7px;max-width:330px"><i style="width:60%"></i></div></div></div>
+              <div class="stage-row"><div class="stage-no" style="background:#1b2733;color:var(--text-3)">4</div><div class="stage-main"><div class="t">阶段 4 · 后期成片 <span class="chip neutral">等待中</span></div><div class="d">TTS 对齐 → 2x 超分 → 三轨混音 → VideoToolbox 压制</div></div></div>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-head"><h3>最近项目</h3><span class="right mini-link" data-goto="projects">全部项目 →</span></div>
+            <div style="padding:2px 6px 7px"><table>
+              <thead><tr><th>项目</th><th>模具</th><th>阶段</th><th>更新</th></tr></thead>
+              <tbody>
+                <tr><td class="strong">GPU 是如何工作的 · v3</td><td><span class="chip cyan">science</span></td><td><span class="chip info">渲染中</span></td><td class="muted">10 分钟前</td></tr>
+                <tr><td class="strong">小黄鸭的森林冒险</td><td><span class="chip purple">kids</span></td><td><span class="chip ok">已归档</span></td><td class="muted">昨天 22:14</td></tr>
+                <tr><td class="strong">心事档案馆 EP03</td><td><span class="chip warn">drama</span></td><td><span class="chip ok">已归档</span></td><td class="muted">11-28</td></tr>
+                <tr><td class="strong">GPU 科普 · v2 示意图版</td><td><span class="chip cyan">science</span></td><td><span class="chip neutral">快照</span></td><td class="muted">11-30</td></tr>
+              </tbody>
+            </table></div>
+          </div>
+        </div>
+
+        <div class="grid g2" style="margin-top:14px">
+          <div class="card">
+            <div class="card-head"><h3>最近任务</h3><span class="right mini-link" data-goto="queue">任务中心 →</span></div>
+            <div class="card-body" style="padding-top:5px;padding-bottom:8px">
+              <div class="timeline-item"><span class="tm">18:21</span><span class="tx"><b>s04 · GPU 应用</b> Remotion 渲染完成 · 129 帧 / 5.4s</span><span class="chip ok">done</span></div>
+              <div class="timeline-item"><span class="tm">18:19</span><span class="tx"><b>TTS 对齐</b> 解说词合成 0.75s/句 → 目标帧 142</span><span class="chip ok">done</span></div>
+              <div class="timeline-item"><span class="tm">18:17</span><span class="tx"><b>s03 · GPU 并行计算</b> 检测到黑屏，自动清场后重试 1/2</span><span class="chip warn">retrying</span></div>
+              <div class="timeline-item"><span class="tm">18:12</span><span class="tx"><b>阶段切换清场</b> Ollama 已卸载 / ComfyUI 已释放 20.7GB</span><span class="chip ok">done</span></div>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-head"><h3>资源趋势</h3><span class="sub">最近 6 小时</span><span class="right"><span class="chip ok">0 swaps</span></span></div>
+            <div class="card-body">
+              <svg viewBox="0 0 420 130" style="width:100%;height:130px">
+                <line x1="30" y1="18" x2="410" y2="18" stroke="#1b2733"/><line x1="30" y1="60" x2="410" y2="60" stroke="#1b2733"/><line x1="30" y1="102" x2="410" y2="102" stroke="#1b2733"/>
+                <text x="0" y="22" font-size="9" fill="#62758c">64G</text><text x="0" y="64" font-size="9" fill="#62758c">40G</text><text x="0" y="106" font-size="9" fill="#62758c">16G</text>
+                <path d="M30 78 L84 70 L138 42 L192 30 L246 36 L300 58 L354 74 L410 68" fill="none" stroke="#b18cff" stroke-width="2"/>
+                <path d="M30 96 L84 94 L138 92 L192 88 L246 90 L300 86 L354 84 L410 82" fill="none" stroke="#39d98a" stroke-width="2" stroke-dasharray="4 3"/>
+                <text x="30" y="125" font-size="9" fill="#62758c">12:00</text><text x="192" y="125" font-size="9" fill="#62758c">15:00</text><text x="370" y="125" font-size="9" fill="#62758c">18:00</text>
+              </svg>
+              <div style="display:flex;gap:16px;font-size:10.5px;color:var(--text-2);margin-top:4px"><span><span class="dot" style="background:#b18cff"></span> 已用内存</span><span><span class="dot" style="background:#39d98a"></span> 基线</span></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ========== 2. 项目列表 ========== -->
+      <section class="view" id="view-projects">
+        <div class="page-head"><div><h1>项目列表</h1><p>一套底座，三种产品模具 · 统一在此新建与追踪</p></div><div class="actions"><button class="btn primary"><svg class="icon"><use href="#i-plus"/></svg>新建项目</button></div></div>
+        <div class="sec-title">选择产品模具 <span class="hint">新建向导第 1 步 · 模具决定后续路由与后处理策略</span></div>
+        <div class="grid g3">
+          <div class="card mold"><div class="top"><div class="ic" style="background:var(--cyan-soft);color:var(--cyan)">A</div><h4>科普混剪 <span class="mono muted" style="font-size:10px">science</span></h4></div><p>动静 4:6：40% FastH3 动态镜头 + 60% Remotion 信息图解，直出 1080p / 24fps。</p><div class="foot"><span class="chip cyan">FastH3</span><span class="chip info">Remotion</span><span class="chip neutral">无角色</span></div></div>
+          <div class="card mold"><div class="top"><div class="ic" style="background:var(--warn-soft);color:var(--warn)">B</div><h4>漫剧短剧 <span class="mono muted" style="font-size:10px">drama</span></h4></div><p>角色定妆照 + Ref2VA 双参考接力，通用超分 + 电影感 LUT，强调角色一致性。</p><div class="foot"><span class="chip warn">Ref2VA</span><span class="chip purple">角色卡</span><span class="chip neutral">LUT</span></div></div>
+          <div class="card mold"><div class="top"><div class="ic" style="background:var(--purple-soft);color:var(--purple)">C</div><h4>少儿动画 <span class="mono muted" style="font-size:10px">kids</span></h4></div><p>固定主角 480p Ref2VA，绘本 / Q 版 / 粘土风，realesr-animevideov3 2x 升 1080p。</p><div class="foot"><span class="chip purple">Ref2VA</span><span class="chip ok">animevideov3</span><span class="chip neutral">首期样板</span></div></div>
+        </div>
+        <div class="sec-title">全部项目 <span class="hint">共 12 个 · 3 个进行中</span></div>
+        <div class="card"><table>
+          <thead><tr><th>项目名称</th><th>模具</th><th>当前阶段</th><th>镜头</th><th>最新快照</th><th>更新时间</th><th class="right">操作</th></tr></thead>
+          <tbody>
+            <tr><td class="strong">GPU 是如何工作的 · v3</td><td><span class="chip cyan">science</span></td><td><span class="chip info">阶段 3 渲染中</span></td><td class="mono">4 / 5</td><td class="mono">snap_v3</td><td class="muted">10 分钟前</td><td class="right"><span class="mini-link" data-goto="detail">打开</span></td></tr>
+            <tr><td class="strong">小黄鸭的森林冒险 EP01</td><td><span class="chip purple">kids</span></td><td><span class="chip ok">已归档</span></td><td class="mono">12 / 12</td><td class="mono">snap_f7</td><td class="muted">昨天 22:14</td><td class="right"><span class="mini-link" data-goto="detail">打开</span></td></tr>
+            <tr><td class="strong">心事档案馆 EP03</td><td><span class="chip warn">drama</span></td><td><span class="chip warn">阶段 2 待锁定</span></td><td class="mono">0 / 8</td><td class="mono">snap_a2</td><td class="muted">11-28</td><td class="right"><span class="mini-link" data-goto="detail">打开</span></td></tr>
+            <tr><td class="strong">GPU 科普 · v2 示意图版</td><td><span class="chip cyan">science</span></td><td><span class="chip neutral">快照归档</span></td><td class="mono">5 / 5</td><td class="mono">snap_v2</td><td class="muted">11-30</td><td class="right"><span class="mini-link" data-goto="detail">打开</span></td></tr>
+            <tr><td class="strong">少儿绘本 · 彩虹色的雨</td><td><span class="chip purple">kids</span></td><td><span class="chip neutral">草稿</span></td><td class="mono">—</td><td class="muted">—</td><td class="muted">11-26</td><td class="right"><span class="mini-link" data-goto="detail">打开</span></td></tr>
+          </tbody>
+        </table></div>
+      </section>
+
+      <!-- ========== 3. 项目详情 ========== -->
+      <section class="view" id="view-detail">
+        <div class="page-head"><div><h1>GPU 是如何工作的 · v3</h1><p><span class="chip cyan">science</span> <span class="chip neutral">1080p / 24fps</span> <span class="chip neutral">20.9s</span> <span class="chip info">阶段 3 · 渲染中</span></p></div><div class="actions"><button class="btn"><svg class="icon"><use href="#i-refresh"/></svg>导出 episode.json</button><button class="btn danger"><svg class="icon"><use href="#i-refresh"/></svg>阶段重跑</button></div></div>
+        <div class="card"><div class="stepper">
+          <div class="step done"><div class="c"><svg class="icon" style="width:13px;height:13px"><use href="#i-check"/></svg></div><div class="n">1 · 剧本生成</div><div class="g">门禁：LLM 已卸载</div></div>
+          <div class="step done"><div class="c"><svg class="icon" style="width:13px;height:13px"><use href="#i-check"/></svg></div><div class="n">2 · 资产锁定</div><div class="g">门禁：ComfyUI 已清场</div></div>
+          <div class="step current"><div class="c">3</div><div class="n">3 · 渲染队列</div><div class="g">4 / 5 镜完成</div></div>
+          <div class="step pending"><div class="c">4</div><div class="n">4 · 后期成片</div><div class="g">等待终检</div></div>
+        </div></div>
+        <div class="grid g2" style="margin-top:14px">
+          <div class="card">
+            <div class="card-head"><h3>分镜表</h3><span class="sub">配置即资产 · 每镜可单独重跑</span><span class="right"><button class="btn sm"><svg class="icon" style="width:12px;height:12px"><use href="#i-plus"/></svg>新增镜头</button></span></div>
+            <table>
+              <thead><tr><th>ID</th><th>镜头 / 渲染类型</th><th>帧数</th><th>引擎</th><th>状态</th><th class="right">操作</th></tr></thead>
+              <tbody>
+                <tr><td class="mono">s01</td><td><div class="strong">GPU 任务队列</div><div class="muted" style="font-size:10px">motion_graphic</div></td><td class="mono">94</td><td>Remotion</td><td><span class="chip ok">done</span></td><td class="right"><span class="mini-link" data-goto="studio">重跑</span></td></tr>
+                <tr><td class="mono">s02</td><td><div class="strong">CPU 与内存</div><div class="muted" style="font-size:10px">motion_graphic</div></td><td class="mono">142</td><td>Remotion</td><td><span class="chip ok">done</span></td><td class="right"><span class="mini-link">重跑</span></td></tr>
+                <tr><td class="mono">s03</td><td><div class="strong">GPU 并行计算</div><div class="muted" style="font-size:10px">motion_graphic</div></td><td class="mono">135</td><td>Remotion</td><td><span class="chip warn">retry 1/2</span></td><td class="right"><span class="mini-link">重跑</span></td></tr>
+                <tr><td class="mono">s04</td><td><div class="strong">实际应用</div><div class="muted" style="font-size:10px">motion_graphic</div></td><td class="mono">129</td><td>Remotion</td><td><span class="chip ok">done</span></td><td class="right"><span class="mini-link">重跑</span></td></tr>
+                <tr><td class="mono">s05</td><td><div class="strong">动态示意（v2 保留）</div><div class="muted" style="font-size:10px">h3_video</div></td><td class="mono">96</td><td>FastH3</td><td><span class="chip neutral">archived</span></td><td class="right"><span class="mini-link">恢复</span></td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div>
+            <div class="card">
+              <div class="card-head"><h3>阶段门禁</h3><span class="right chip ok">通过</span></div>
+              <div class="card-body" style="font-size:11.5px">
+                <div style="display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid #1b2733"><span>LLM 驻留</span><span class="chip ok">/api/ps 为空</span></div>
+                <div style="display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid #1b2733"><span>ComfyUI 清场</span><span class="chip ok">POST /free 成功</span></div>
+                <div style="display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid #1b2733"><span>可用内存</span><span class="strong">38.4 GB</span></div>
+                <div style="display:flex;justify-content:space-between;padding:6px 0"><span>断点状态文件</span><span class="mono muted">queue_state.json</span></div>
+              </div>
+            </div>
+            <div class="card" style="margin-top:14px">
+              <div class="card-head"><h3>配置快照时间线</h3><span class="right mini-link" data-goto="studio">对比 →</span></div>
+              <div class="card-body" style="padding-top:7px;padding-bottom:9px">
+                <div class="snap-item"><span class="v">v3</span><span style="flex:1"><b>全套升级版</b><div class="muted" style="font-size:10px">4 镜全 Remotion · 紫粉→青橙配色 · 18:12</div></span><span class="chip info">当前</span></div>
+                <div class="snap-item"><span class="v">v2</span><span style="flex:1"><b>示意图风格</b><div class="muted" style="font-size:10px">H3 提示词加 blueprint 约束 · 11-30</div></span><span class="mini-link">回滚</span></div>
+                <div class="snap-item"><span class="v">v1</span><span style="flex:1"><b>首版通片</b><div class="muted" style="font-size:10px">5 镜混剪 · 11-30</div></span><span class="mini-link">回滚</span></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ========== 4. 渲染队列 ========== -->
+      <section class="view" id="view-queue">
+        <div class="page-head"><div><h1>渲染队列</h1><p>断点续传 · 失败隔离 · caffeinate -i -m 防休眠已挂载</p></div><div class="actions"><button class="btn"><svg class="icon"><use href="#i-pause"/></svg>暂停</button><button class="btn primary"><svg class="icon"><use href="#i-play"/></svg>启动夜间队列</button></div></div>
+        <div class="toolbar">
+          <div class="stat-mini"><span class="stat-mini"><b>1</b>运行中</span><span class="stat-mini"><b>2</b>待处理</span><span class="stat-mini"><b>21</b>已完成</span><span class="stat-mini"><b style="color:var(--err)">1</b>失败</span></div>
+          <div class="sep"></div>
+          <div class="field">并发 <span class="chip neutral">锁定为 1</span></div>
+          <div class="field">重试上限 <select style="width:62px;padding:4px 6px"><option>2</option><option>1</option><option>3</option></select></div>
+          <div class="field">状态文件 <span class="mono muted">logs/queue_state.json</span></div>
+        </div>
+        <div class="card"><table>
+          <thead><tr><th>镜头</th><th>项目 / 引擎</th><th>进度</th><th>耗时</th><th>重试</th><th>状态</th><th class="right">操作</th></tr></thead>
+          <tbody>
+            <tr><td class="mono strong">s03</td><td>GPU 科普 v3 <span class="chip cyan">Remotion</span></td><td><div class="bar warn"><i style="width:62%"></i></div></td><td class="mono">3.4s</td><td class="mono">1 / 2</td><td><span class="chip warn">retrying</span></td><td class="right"><span class="mini-link">查看日志</span></td></tr>
+            <tr><td class="mono strong">s04</td><td>GPU 科普 v3 <span class="chip cyan">Remotion</span></td><td><div class="bar ok"><i style="width:100%"></i></div></td><td class="mono">5.4s</td><td class="mono">0</td><td><span class="chip ok">done</span></td><td class="right"><span class="mini-link">单镜重跑</span></td></tr>
+            <tr><td class="mono strong">s05</td><td>小黄鸭 EP01 <span class="chip purple">Ref2VA</span></td><td><div class="bar err"><i style="width:31%"></i></div></td><td class="mono">44.1s</td><td class="mono">2 / 2</td><td><span class="chip err">failed</span></td><td class="right"><span class="mini-link">重置为 pending</span></td></tr>
+            <tr><td class="mono strong">s06</td><td>小黄鸭 EP01 <span class="chip purple">Ref2VA</span></td><td><div class="bar"><i style="width:0%"></i></div></td><td class="muted">—</td><td class="mono">0</td><td><span class="chip neutral">pending</span></td><td class="right"><span class="mini-link">跳过</span></td></tr>
+            <tr><td class="mono strong">s07</td><td>小黄鸭 EP01 <span class="chip purple">Ref2VA</span></td><td><div class="bar"><i style="width:0%"></i></div></td><td class="muted">—</td><td class="mono">0</td><td><span class="chip neutral">pending</span></td><td class="right"><span class="mini-link">跳过</span></td></tr>
+            <tr><td class="mono strong">s08</td><td>心事档案馆 EP03 <span class="chip warn">FastH3</span></td><td><div class="bar ok"><i style="width:100%"></i></div></td><td class="mono">25.1s</td><td class="mono">0</td><td><span class="chip ok">done</span></td><td class="right"><span class="mini-link">单镜重跑</span></td></tr>
+          </tbody>
+        </table></div>
+        <div class="grid g2e" style="margin-top:14px">
+          <div class="card"><div class="card-head"><h3>断点续传状态</h3><span class="right chip ok">原子写入 · .tmp 替换</span></div><div class="card-body"><div class="code">{
+  "s01": {"status": "done", "last_frame_png": "frames/s01_last.png"},
+  "s02": {"status": "done", "last_frame_png": "frames/s02_last.png"},
+  "s03": {"status": "retrying", "attempt": 1},
+  "s04": {"status": "done", "last_frame_png": "frames/s04_last.png"},
+  "s05": {"status": "failed", "last_error": "blackdetect hit ×2"}
+}</div></div></div>
+          <div class="card"><div class="card-head"><h3>失败隔离策略</h3></div><div class="card-body" style="font-size:11.5px;line-height:1.9;color:var(--text-2)">
+            <div>① 黑屏 / 异常 → 自动 <span class="mono">POST /free</span> 清场后重试，最多 2 次</div>
+            <div>② 超限标记 <span class="chip err">failed</span> 并记录 last_error，<b>不阻塞后续队列</b></div>
+            <div>③ 重跑自动跳过全部 <span class="chip ok">done</span> 镜头，从最近末帧接力</div>
+            <div>④ 终检通过前禁止删除 <span class="mono">frames/*_last.png</span> 与 state 文件</div>
+            <div class="gate-warn"><svg class="icon" style="margin-top:2px"><use href="#i-check"/></svg><span>设计要点：界面上的「重置为 pending」需二次确认，并先备份 queue_state.json。</span></div>
+          </div></div>
+        </div>
+      </section>
+
+      <!-- ========== 5. 配置模板台 ========== -->
+      <section class="view" id="view-studio">
+        <div class="page-head"><div><h1>配置模板台</h1><p>配置即资产 · 改完即重跑 · 90% 复杂度封进模板，只露 10% 参数</p></div><div class="actions"><button class="btn">保存为快照</button><button class="btn primary"><svg class="icon"><use href="#i-play"/></svg>构建整片</button></div></div>
+        <div class="studio">
+          <div class="card"><div class="card-head"><h3>模板库</h3></div><div class="card-body" style="padding:8px">
+            <div class="tpl active"><div class="t"><span class="chip cyan" style="padding:0 4px">MG</span>科普信息图 v3</div><div class="d">4 镜 · 参数化 Remotion</div></div>
+            <div class="tpl"><div class="t"><span class="chip cyan" style="padding:0 4px">MG</span>数据图表卡</div><div class="d">柱状 / 折线动画隐喻</div></div>
+            <div class="tpl"><div class="t"><span class="chip purple" style="padding:0 4px">H3</span>原理示意图提示词</div><div class="d">blueprint / no photorealism</div></div>
+            <div class="tpl"><div class="t"><span class="chip warn" style="padding:0 4px">R2V</span>少儿绘本角色</div><div class="d">Ref2VA · 固定主角</div></div>
+            <div class="tpl"><div class="t"><span class="chip neutral" style="padding:0 4px">WF</span>ComfyUI 工作流映射</div><div class="d">node_map · seconds_node_id</div></div>
+          </div></div>
+          <div class="card"><div class="card-head"><h3>参数配置</h3><span class="sub">snap_v3 · 当前编辑</span><span class="right chip warn">有未保存改动</span></div><div class="card-body">
+            <div class="form-sec"><div class="h">基础</div>
+              <div class="form-row"><label>模板</label><select><option>科普信息图 v3 · 4 镜</option></select></div>
+              <div class="form-row"><label>标题</label><input class="input" value="GPU 是如何工作的？"></div>
+              <div class="form-row"><label>目标规格</label><select><option>1080p / 24fps</option><option>480p 原生 + 2x 超分</option></select></div>
+            </div>
+            <div class="form-sec"><div class="h">解说词与帧对齐 <span class="muted" style="font-weight:400">先合成 TTS 测时长，再定 durationInFrames</span></div>
+              <div class="form-row"><label>解说词</label><textarea>GPU 的核心任务，是同时处理成千上万个简单计算。CPU 像一位精通所有学科教授，而 GPU 更像一支训练有素的方阵。</textarea></div>
+              <div class="form-row"><label>音色</label><select><option>longxiaochun · 女声</option><option>longyue · 男声</option><option>Qwen3-TTS CustomVoice</option></select></div>
+              <div class="form-row"><label>语速</label><input type="range" value="50"></div>
+              <div class="form-row"><label>留白帧</label><select><option>自动对齐 · 49/73/97/121</option></select></div>
+            </div>
+            <div class="form-sec"><div class="h">视觉</div>
+              <div class="form-row"><label>动画隐喻</label><select><option>Scene1Queue · 队列</option><option>Scene2CPU · 串行</option><option>Scene3GPU · 并行方阵</option><option>Scene4Apply · 应用</option></select></div>
+              <div class="form-row"><label>配色预设</label><div class="swatches"><span class="sw on" style="background:linear-gradient(135deg,#102438,#57c8e8,#f0a83c)"></span><span class="sw" style="background:linear-gradient(135deg,#2a2042,#b18cff,#ff6b5e)"></span><span class="sw" style="background:linear-gradient(135deg,#103228,#39d98a,#f0a83c)"></span><span class="muted" style="font-size:10px;margin-left:4px">深蓝网格 + 青橙双色</span></div></div>
+              <div class="form-row"><label>字幕</label><select><option>STHeiti · 烧录</option></select></div>
+            </div>
+            <div class="form-sec"><div class="h">声音</div>
+              <div class="form-row"><label>BGM 音量</label><input type="range" value="32"></div>
+              <div class="form-row"><label>响度目标</label><select><option>-16 LUFS（推荐）</option><option>-15 LUFS</option></select></div>
+            </div>
+            <div style="display:flex;gap:8px;border-top:1px solid var(--border);padding-top:13px"><button class="btn"><svg class="icon"><use href="#i-play"/></svg>试渲染单镜 ≈5s</button><button class="btn">保存快照</button><button class="btn primary">构建整片 ≈20s</button></div>
+          </div></div>
+          <div>
+            <div class="card"><div class="card-head"><h3>实时预览</h3><span class="right chip neutral">s01 · 94 帧</span></div><div class="card-body">
+              <div class="preview-frame">
+                <div class="pmeta">1080p · 24fps</div>
+                <div class="phead">HOW GPU WORKS · 01</div><div class="ptitle">GPU 是如何工作的？</div>
+                <div class="pdiagram"><div class="pbox">任务</div><div class="parrow">▶</div><div class="pbox">队列</div><div class="parrow">▶</div><div class="pbox">GPU</div></div>
+                <div class="psub">CPU 逐条处理，GPU 让成千上万条任务同时出发</div>
+              </div>
+              <div style="display:flex;gap:7px;margin-top:11px"><button class="btn sm">抽帧检查</button><button class="btn sm">参数 diff</button></div>
+            </div></div>
+            <div class="card" style="margin-top:14px"><div class="card-head"><h3>快照与 A/B</h3><span class="right mini-link">对比 v2 / v3</span></div><div class="card-body" style="padding-top:7px;padding-bottom:8px">
+              <div class="snap-item"><span class="v">v3</span><span style="flex:1"><b>全套升级版</b><div class="muted" style="font-size:10px">20.9s · -16.5 LUFS · 无黑屏</div></span><span class="chip info">当前</span></div>
+              <div class="snap-item"><span class="v">v2</span><span style="flex:1"><b>示意图风格</b><div class="muted" style="font-size:10px">20.92s · 16.7MB</div></span><span class="mini-link">回滚</span></div>
+              <div class="snap-item"><span class="v">v1</span><span style="flex:1"><b>首版通片</b><div class="muted" style="font-size:10px">20.92s · 18MB</div></span><span class="mini-link">回滚</span></div>
+            </div></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ========== 6. 资产库 ========== -->
+      <section class="view" id="view-assets">
+        <div class="page-head"><div><h1>资产库</h1><p>角色参考图 · 音色 · BGM · 模型权重，统一管理锁定状态与磁盘占用</p></div><div class="actions"><button class="btn primary"><svg class="icon"><use href="#i-plus"/></svg>导入资产</button></div></div>
+        <div class="sec-title">角色资产 <span class="hint">阶段 A 人工卡点 · 锁定后方可进入视频渲染</span></div>
+        <div class="grid g3">
+          <div class="card asset-card"><div class="asset-thumb" style="background:linear-gradient(135deg,#f0a83c,#8a5a08)">鸭<span class="lock">已锁定</span></div><div class="asset-body"><h4>小黄鸭 · 主角 1</h4><p>kids · 正视图 + 全身照 · 3 个变体</p><div class="row"><span class="chip purple">Ref2VA</span><span class="chip neutral">longxiaochun</span><button class="btn sm" style="margin-left:auto">重绘</button></div></div></div>
+          <div class="card asset-card"><div class="asset-thumb" style="background:linear-gradient(135deg,#8a5a08,#3a2a12)">鼠<span class="lock">已锁定</span></div><div class="asset-body"><h4>小松鼠 · 主角 2</h4><p>kids · 正视图 + 侧视图 · 2 个变体</p><div class="row"><span class="chip purple">Ref2VA</span><span class="chip neutral">longyue</span><button class="btn sm" style="margin-left:auto">重绘</button></div></div></div>
+          <div class="card asset-card"><div class="asset-thumb" style="background:linear-gradient(135deg,#b18cff,#534ab7)">陈<span class="lock" style="color:var(--warn)">待锁定</span></div><div class="asset-body"><h4>陈编辑 · 漫剧主角</h4><p>drama · 三视图已生成 · 1 张需重绘</p><div class="row"><span class="chip warn">局部重绘</span><span class="chip neutral">longcheng</span><button class="btn sm primary" style="margin-left:auto">筛选</button></div></div></div>
+        </div>
+        <div class="grid g2" style="margin-top:14px">
+          <div class="card"><div class="card-head"><h3>模型与权重占用</h3><span class="right chip ok">软链去重已生效</span></div><div class="card-body" style="padding-top:6px;padding-bottom:6px">
+            <div class="weight-row"><span class="nm">FL2VA（含共享底座）</span><span class="bar"><i style="width:52%"></i></span><span class="sz">134.2 GB</span></div>
+            <div class="weight-row"><span class="nm">FastH3-4step</span><span class="bar"><i style="width:25%"></i></span><span class="sz">65.3 GB</span></div>
+            <div class="weight-row"><span class="nm">Ref2VA 主干</span><span class="bar"><i style="width:24%"></i></span><span class="sz">61.7 GB</span></div>
+            <div class="weight-row"><span class="nm">Z-Image-Turbo BF16</span><span class="bar"><i style="width:8%"></i></span><span class="sz">20.7 GB</span></div>
+            <div class="weight-row"><span class="nm">Ollama qwen3:14b</span><span class="bar"><i style="width:4%"></i></span><span class="sz">8.6 GB</span></div>
+            <div class="weight-row"><span class="nm">Qwen3-TTS 0.6B</span><span class="bar"><i style="width:2%"></i></span><span class="sz">2.5 GB</span></div>
+          </div></div>
+          <div class="card"><div class="card-head"><h3>音色与音频素材</h3></div><div class="card-body"><table>
+            <thead><tr><th>名称</th><th>类型</th><th>绑定</th><th class="right">状态</th></tr></thead>
+            <tbody><tr><td>longxiaochun</td><td>TTS 音色</td><td>3 个项目</td><td class="right"><span class="chip ok">可用</span></td></tr>
+            <tr><td>longyue</td><td>TTS 音色</td><td>2 个项目</td><td class="right"><span class="chip ok">可用</span></td></tr>
+            <tr><td>模板 BGM · 150s</td><td>背景音乐</td><td>科普线</td><td class="right"><span class="chip ok">可用</span></td></tr>
+            <tr><td>STHeiti 字幕样式</td><td>字幕样式</td><td>全局</td><td class="right"><span class="chip ok">可用</span></td></tr></tbody>
+          </table></div></div>
+        </div>
+      </section>
+
+      <!-- ========== 7. 成片库 ========== -->
+      <section class="view" id="view-outputs">
+        <div class="page-head"><div><h1>成片库</h1><p>每部成片绑定配置快照与终检指标 · 可回溯、可对比、可归档</p></div><div class="actions"><button class="btn">QC 报告</button><button class="btn primary"><svg class="icon"><use href="#i-film"/></svg>导入成片</button></div></div>
+        <div class="grid g3">
+          <div class="card video-card"><div class="video-thumb" style="background:linear-gradient(150deg,#08131f,#173a5c 60%,#f0a83c)"><div class="play">▶</div><span class="dur">20.9s</span></div><div class="video-body"><h4>GPU20 · 全套升级版 v3</h4><div class="meta">snap_v3 · 1080p / 24fps · 14 MB</div><div class="qc-row"><span class="chip ok">无黑屏</span><span class="chip ok">-16.5 LUFS</span><span class="chip ok">中文正常</span></div><div class="row"><button class="btn sm">预览</button><button class="btn sm">对比 v2</button><button class="btn sm" style="margin-left:auto">归档</button></div></div></div>
+          <div class="card video-card"><div class="video-thumb" style="background:linear-gradient(150deg,#2a2042,#1e5a7a 60%,#57c8e8)"><div class="play">▶</div><span class="dur">20.92s</span></div><div class="video-body"><h4>GPU20 · 示意图版 v2</h4><div class="meta">snap_v2 · 1080p / 24fps · 16.7 MB</div><div class="qc-row"><span class="chip ok">无黑屏</span><span class="chip warn">响度 -15.1</span><span class="chip ok">风格生效</span></div><div class="row"><button class="btn sm">预览</button><button class="btn sm">对比 v1</button><button class="btn sm" style="margin-left:auto">归档</button></div></div></div>
+          <div class="card video-card"><div class="video-thumb" style="background:linear-gradient(150deg,#2a1a45,#534ab7 60%,#b18cff)"><div class="play">▶</div><span class="dur">30.0s</span></div><div class="video-body"><h4>小黄鸭的森林冒险 · 样片</h4><div class="meta">snap_f7 · 1080p / 24fps · 31 MB</div><div class="qc-row"><span class="chip ok">无黑屏</span><span class="chip ok">-15.8 LUFS</span><span class="chip ok">角色一致</span></div><div class="row"><button class="btn sm">预览</button><button class="btn sm">抽帧</button><button class="btn sm" style="margin-left:auto">归档</button></div></div></div>
+        </div>
+        <div class="sec-title">终检指标汇总 <span class="hint">ffprobe + blackdetect + ebur128 · 入库存档前自动落库</span></div>
+        <div class="card"><table>
+          <thead><tr><th>成片</th><th>分辨率 / 帧率</th><th>时长</th><th>响度</th><th>黑屏检测</th><th>快照</th><th class="right">状态</th></tr></thead>
+          <tbody>
+            <tr><td class="strong">GPU20 · v3</td><td class="mono">1920×1080 / 24</td><td class="mono">20.90s</td><td class="mono">-16.5 LUFS</td><td><span class="chip ok">0 命中</span></td><td class="mono">snap_v3</td><td class="right"><span class="chip ok">已归档</span></td></tr>
+            <tr><td class="strong">GPU20 · v2</td><td class="mono">1920×1080 / 24</td><td class="mono">20.92s</td><td class="mono">-15.1 LUFS</td><td><span class="chip ok">0 命中</span></td><td class="mono">snap_v2</td><td class="right"><span class="chip neutral">快照保留</span></td></tr>
+            <tr><td class="strong">少儿样片</td><td class="mono">1920×1080 / 24</td><td class="mono">30.00s</td><td class="mono">-15.8 LUFS</td><td><span class="chip ok">0 命中</span></td><td class="mono">snap_f7</td><td class="right"><span class="chip ok">已归档</span></td></tr>
+          </tbody>
+        </table></div>
+      </section>
+
+      <!-- ========== 8. 系统运维 ========== -->
+      <section class="view" id="view-ops">
+        <div class="page-head"><div><h1>系统运维</h1><p>服务健康 · 资源水位 · 强制清场 · 日志流</p></div><div class="actions"><button class="btn primary"><svg class="icon"><use href="#i-refresh"/></svg>一键巡检</button></div></div>
+        <div class="sec-title">本地服务 <span class="hint">6 个服务 · 5 正常 / 1 未启动</span></div>
+        <div class="grid g3">
+          <div class="card svc-card"><div class="top"><span class="dot"></span><b>Ollama</b><span class="port">:11434</span></div><div class="meta">qwen3:14b · 8.6 GB<br>健康检查 /api/tags · HTTP 200<br>当前驻留：无（已卸载）</div><div class="foot"><button class="btn sm">日志</button><button class="btn sm">停止</button></div></div>
+          <div class="card svc-card"><div class="top"><span class="dot"></span><b>ComfyUI</b><span class="port">:8188</span></div><div class="meta">Wild H3C · H3_VAE_BF16=1<br>健康检查 /system_stats · HTTP 200<br>队列：1 运行中</div><div class="foot"><button class="btn sm">日志</button><button class="btn sm danger" data-purge="comfy">/free 清场</button></div></div>
+          <div class="card svc-card"><div class="top"><span class="dot"></span><b>Qwen3-TTS</b><span class="port">:8020</span></div><div class="meta">mlx-audio · CustomVoice bf16<br>健康检查 /health · HTTP 200<br>热启 0.75s / 句</div><div class="foot"><button class="btn sm">日志</button><button class="btn sm">停止</button></div></div>
+          <div class="card svc-card"><div class="top"><span class="dot"></span><b>FastAPI 总控</b><span class="port">:8000</span></div><div class="meta">lumenx-comfyui · 编排与调度<br>健康检查 /openapi.json · HTTP 200<br>MAX_VIDEO_CONCURRENCY=1</div><div class="foot"><button class="btn sm">日志</button><button class="btn sm">重启</button></div></div>
+          <div class="card svc-card"><div class="top"><span class="dot"></span><b>LumenX Web</b><span class="port">:3000</span></div><div class="meta">Next.js 14 工作台<br>健康检查 / · HTTP 200<br>支持 kids / drama R2V</div><div class="foot"><button class="btn sm">日志</button><button class="btn sm">重启</button></div></div>
+          <div class="card svc-card"><div class="top"><span class="dot idle"></span><b>GPU20 微调台</b><span class="port">:8899</span></div><div class="meta">零依赖 Python 控制台<br>状态：未启动<br>设计稿中拟并入本平台</div><div class="foot"><button class="btn sm">启动</button><button class="btn sm" disabled>日志</button></div></div>
+        </div>
+        <div class="grid g2" style="margin-top:14px">
+          <div class="card"><div class="card-head"><h3>资源水位</h3><span class="right chip ok">0 swaps</span></div><div class="card-body">
+            <div class="gauge"><div class="l"><span>统一内存</span><b>38.4 / 64 GB</b></div><div class="bar"><i style="width:60%"></i></div><div class="note">清场后基线 25.5 GB · 进入 H3 阶段前需 ≥ 40 GB 可用</div></div>
+            <div class="gauge"><div class="l"><span>内置 SSD</span><b>298 / 320 GB</b></div><div class="bar warn"><i style="width:93%"></i></div><div class="note">权重 261 GB · 建议保留 ≥ 40 GB 缓冲</div></div>
+            <div class="gauge"><div class="l"><span>Swap 使用</span><b>0 GB</b></div><div class="bar ok"><i style="width:0%"></i></div><div class="note">红线：任何 swap 增长都应触发阶段清场告警</div></div>
+            <div class="gauge" style="margin-bottom:0"><div class="l"><span>Metal footprint（H3）</span><b>21.31 GiB</b></div><div class="bar"><i style="width:33%"></i></div><div class="note">实测峰值 RSS 9.80 GB · 热启 25.08s / 段</div></div>
+          </div></div>
+          <div class="card"><div class="card-head"><h3>清场控制</h3><span class="right muted" style="font-size:10.5px">上次：18:12</span></div><div class="card-body">
+            <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" data-purge="llm">卸载 LLM · keep_alive:0</button><button class="btn" data-purge="comfy">ComfyUI · POST /free</button><button class="btn primary" data-purge="all">一键全清场</button></div>
+            <div class="code" style="margin-top:12px">$ curl -s http://127.0.0.1:11434/api/generate \
+    -d '{"model":"qwen3:14b","keep_alive":0}'
+→ /api/ps : []                      <span style="color:#39d98a">OK</span>
+
+$ curl -X POST http://127.0.0.1:8188/free \
+    -d '{"unload_models":true,"free_memory":true}'
+→ {"ollama_unloaded":true,"comfyui_freed":true}  <span style="color:#39d98a">OK</span></div>
+            <div class="gate-warn"><svg class="icon" style="margin-top:2px"><use href="#i-check"/></svg><span>清场为高风险操作：会中断正在运行的推理任务，界面需二次确认并写入审计日志。</span></div>
+          </div></div>
+        </div>
+        <div class="sec-title">日志流 <span class="hint">结构化日志 · 按服务 / 项目 / 镜头过滤</span></div>
+        <div class="log">
+<span class="ts">18:21:04</span> <span class="lv-ok">[INFO ]</span> shot s04 done · remotion render 129 frames in 5.42s · qc=pass
+<span class="ts">18:20:51</span> <span class="lv-ok">[INFO ]</span> tts aligned · audio_sec=5.33 → target_frames=142 · voice=longxiaochun
+<span class="ts">18:19:37</span> <span class="lv-warn">[WARN ]</span> shot s03 blackdetect hit pix_th=0.10 → purge + retry 1/2
+<span class="ts">18:19:35</span> <span class="lv-ok">[INFO ]</span> last_frame extracted → frames/s02_last.png
+<span class="ts">18:12:08</span> <span class="lv-ok">[INFO ]</span> stage-purge ok · ollama_unloaded=true comfyui_freed=true · avail=38.4GB swap=0
+<span class="ts">18:11:55</span> <span class="lv-err">[ERROR]</span> service probe :8899 unreachable (connection refused) — 非致命，跳过
+<span class="ts">18:09:12</span> <span class="lv-ok">[INFO ]</span> episode parsed · mold=science shots=5 · think tags stripped
+        </div>
+      </section>
+
+      <!-- ========== 9. 系统设置 ========== -->
+      <section class="view" id="view-settings">
+        <div class="page-head"><div><h1>系统设置</h1><p>路径与端口 · 本地角色 · 备份恢复</p></div></div>
+        <div class="grid g2">
+          <div class="card"><div class="card-head"><h3>路径与端口</h3></div><div class="card-body"><table>
+            <thead><tr><th>项目</th><th>值</th><th class="right">状态</th></tr></thead><tbody>
+              <tr><td>运行时根目录</td><td class="mono">~/ai-video-factory</td><td class="right"><span class="chip ok">存在</span></td></tr>
+              <tr><td>权重目录</td><td class="mono">~/ai-video-factory/h3-metal/MiniMax-H3</td><td class="right"><span class="chip ok">261 GB</span></td></tr>
+              <tr><td>总控 API</td><td class="mono">127.0.0.1:8000</td><td class="right"><span class="chip ok">占用中</span></td></tr>
+              <tr><td>前端工作台</td><td class="mono">127.0.0.1:3000</td><td class="right"><span class="chip ok">占用中</span></td></tr>
+              <tr><td>ComfyUI</td><td class="mono">127.0.0.1:8188</td><td class="right"><span class="chip ok">占用中</span></td></tr>
+              <tr><td>TTS 服务</td><td class="mono">127.0.0.1:8020/synthesize</td><td class="right"><span class="chip ok">占用中</span></td></tr>
+              <tr><td>并发上限</td><td class="mono">MAX_VIDEO_CONCURRENCY=1</td><td class="right"><span class="chip neutral">锁定</span></td></tr>
+            </tbody></table></div></div>
+          <div>
+            <div class="card"><div class="card-head"><h3>本地角色</h3><span class="right muted" style="font-size:10.5px">单人本机默认管理员 · 免登录</span></div><div class="card-body"><table>
+              <thead><tr><th>角色</th><th>权限</th></tr></thead><tbody>
+                <tr><td class="strong">管理员</td><td>全部操作，含清场 / 服务启停 / 快照删除</td></tr>
+                <tr><td class="strong">制作人</td><td>项目 / 配置 / 队列 / 成片，不可清场</td></tr>
+                <tr><td class="strong">访客</td><td>只读预览与 QC 报告</td></tr>
+              </tbody></table></div></div>
+            <div class="card" style="margin-top:14px"><div class="card-head"><h3>备份与恢复</h3></div><div class="card-body" style="font-size:11.5px;color:var(--text-2);line-height:1.9">
+              <div>· 配置快照、队列状态、终检报告随项目版本化保存</div>
+              <div>· 每次重跑前自动备份 <span class="mono">queue_state.json</span></div>
+              <div>· 成片终检通过前禁止清理 <span class="mono">frames/*_last.png</span> 与 <span class="mono">clips/*.mp4</span></div>
+              <div style="margin-top:10px;display:flex;gap:8px"><button class="btn sm">立即备份</button><button class="btn sm">从快照恢复</button></div>
+            </div></div>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+</div>
+
+<script>
+(function(){
+  var names={dashboard:'总览',projects:'项目列表',detail:'项目详情',queue:'渲染队列',studio:'配置模板台',assets:'资产库',outputs:'成片库',ops:'系统运维',settings:'系统设置'};
+  function go(view){
+    document.querySelectorAll('.view').forEach(function(v){v.classList.toggle('active',v.id==='view-'+view)});
+    document.querySelectorAll('.nav-item').forEach(function(n){n.classList.toggle('active',n.dataset.view===view)});
+    document.getElementById('crumb').textContent=names[view]||'总览';
+    window.scrollTo({top:0,behavior:'instant'});
+  }
+  document.addEventListener('click',function(e){
+    var nav=e.target.closest('.nav-item');
+    if(nav){go(nav.dataset.view);return}
+    var goto=e.target.closest('[data-goto]');
+    if(goto){go(goto.dataset.goto);return}
+    var purge=e.target.closest('[data-purge]');
+    if(purge){
+      var kind=purge.dataset.purge;
+      var msg=kind==='all'?'确认执行「一键全清场」？将卸载 LLM 并清空 ComfyUI，正在运行的推理会被中断。':'确认执行清场？正在运行的推理任务会被中断。';
+      if(window.confirm(msg)){window.alert('原型演示：此处后续接入 POST /api/system/purge，当前不执行任何真实操作。')}
+    }
+  });
+})();
+</script>
+</body>
+</html>

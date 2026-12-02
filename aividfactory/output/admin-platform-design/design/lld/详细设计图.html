@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AIVidFactory 后台管理平台 · 详细设计图</title>
+<style>
+:root{--bg:#0b0f14;--s:#111820;--b:#21303f;--t:#d7e2f0;--t2:#93a5ba;--t3:#62758c;--a:#39d98a;--a-soft:#12362a;--purple:#b18cff;--purple-soft:#2a2042;--cyan:#57c8e8;--cyan-soft:#123139;--warn:#f0a83c;--warn-soft:#3a2a12;--red:#ff6b5e;--red-soft:#3d1a18}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--t);font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,"PingFang SC","Microsoft YaHei",monospace;font-size:12.5px}
+header{background:var(--s);border-bottom:1px solid var(--b);padding:18px 30px 0;position:sticky;top:0;z-index:5}
+h1{font-size:18px;margin:0 0 3px}.sub{color:var(--t2);font-size:11.5px;margin-bottom:14px;line-height:1.6}
+.tabs{display:flex;gap:4px;flex-wrap:wrap}
+.tab{padding:8px 13px;border:1px solid transparent;border-bottom:0;border-radius:7px 7px 0 0;cursor:pointer;font-size:12px;color:var(--t2);background:transparent}
+.tab:hover{color:var(--t);background:#141d27}.tab.active{background:var(--bg);border-color:var(--b);color:var(--a);font-weight:600}
+main{padding:22px 30px 60px;max-width:1450px;margin:0 auto}
+.panel{display:none}.panel.active{display:block}
+.card{background:var(--s);border:1px solid var(--b);border-radius:10px;margin-bottom:16px}
+.card h2{font-size:13px;margin:0;padding:13px 17px;border-bottom:1px solid var(--b);font-weight:650;letter-spacing:.3px}
+.card .body{padding:16px 17px}
+.note{background:var(--a-soft);border:1px solid #1e5a43;color:#7fe0aa;border-radius:8px;padding:9px 13px;font-size:11.5px;margin-bottom:16px;line-height:1.6}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+table{width:100%;border-collapse:collapse;font-size:11.5px}th,td{text-align:left;padding:7px 10px;border-bottom:1px solid var(--b)}th{color:var(--t2);font-weight:600;font-size:10.5px;letter-spacing:.4px;text-transform:uppercase}td{color:var(--t)}tr:last-child td{border-bottom:0}
+.tag{display:inline-block;padding:2px 7px;border-radius:4px;font-size:10px;font-family:ui-monospace,Menlo,monospace}
+.tg-a{background:var(--a-soft);color:var(--a)}.tg-p{background:var(--purple-soft);color:var(--purple)}.tg-c{background:var(--cyan-soft);color:var(--cyan)}.tg-w{background:var(--warn-soft);color:var(--warn)}.tg-r{background:var(--red-soft);color:var(--red)}
+svg{display:block;width:100%;height:auto}
+.ttl{font-family:ui-monospace,Menlo,monospace;font-size:11.5px;font-weight:600;fill:var(--t)}
+.lbl{font-family:-apple-system,"PingFang SC",sans-serif;font-size:11.5px;fill:var(--t)}
+.lb2{font-family:-apple-system,"PingFang SC",sans-serif;font-size:10.5px;fill:var(--t2)}
+.doc-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.doc{padding:15px 16px;display:block;border:1px solid var(--b);border-radius:10px;background:var(--s);text-decoration:none;color:inherit}
+.doc:hover{border-color:#1e5a43;transform:translateY(-1px)}
+.doc .k{font-size:10px;color:var(--a);font-weight:700;letter-spacing:.5px}.doc h3{font-size:13px;margin:6px 0 5px}.doc p{font-size:11px;color:var(--t2);margin:0;line-height:1.6}
+pre{margin:0;background:#0a1017;border:1px solid var(--b);border-radius:8px;padding:13px 15px;font-size:11px;line-height:1.7;color:#a9bad0;overflow-x:auto}
+pre .c{color:#62758c}pre .k{color:#b18cff}pre .s{color:#7fe0aa}
+@media(max-width:1000px){.grid2,.doc-grid{grid-template-columns:1fr}main,header{padding-left:16px;padding-right:16px}}
+</style>
+</head>
+<body>
+<header>
+  <h1>AIVidFactory 后台管理平台 · 详细设计图</h1>
+  <div class="sub">LLD v1.0 · 5 张详设视图 · SQLite 元数据 + 原文件真相 · 单镜重跑复用现有 dispatcher + 末帧接力<br>状态：详细设计 v1.0 + 真机实测（11 项：8 PASS / 3 PARTIAL / 0 FAIL）；FIX-01~04 已回写，可进入实施。</div>
+  <div class="tabs">
+    <div class="tab active" data-p="d1">① 数据模型 ER</div>
+    <div class="tab" data-p="d2">② 接口分组</div>
+    <div class="tab" data-p="d3">③ 单镜重跑时序</div>
+    <div class="tab" data-p="d4">④ SSE 事件流</div>
+    <div class="tab" data-p="d5">⑤ 前端路由树</div>
+    <div class="tab" data-p="d6">文档索引</div>
+  </div>
+</header>
+<main>
+
+<!-- ① ER -->
+<section class="panel active" id="d1">
+  <div class="note">SQLite 只存元数据与指针；生产真相（episode.json / queue_state.json / 快照文件）仍在磁盘原文件。外键约束保证成片不可脱离快照、被引用快照不可删。</div>
+  <div class="card"><h2>核心表关系（ER）</h2><div class="body">
+  <svg viewBox="0 0 1040 430" xmlns="http://www.w3.org/2000/svg">
+    <defs><marker id="er" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M2 1L8 5L2 9" fill="none" stroke="#93a5ba" stroke-width="1.4" stroke-linecap="round"/></marker></defs>
+    <rect x="40" y="40" width="220" height="150" rx="10" fill="#12362a" stroke="#39d98a" stroke-width=".7"/>
+    <text class="ttl" x="60" y="66" fill="#7fe0aa">projects</text>
+    <text class="lb2" x="60" y="90">id (PK) · name · mold</text>
+    <text class="lb2" x="60" y="108">stage · stage_gate_result</text>
+    <text class="lb2" x="60" y="126">episode_path</text>
+    <text class="lb2" x="60" y="144">queue_state_path</text>
+    <text class="lb2" x="60" y="162">current_snapshot_id →</text>
+    <text class="lb2" x="60" y="180">created_at · updated_at</text>
+
+    <rect x="410" y="30" width="230" height="140" rx="10" fill="#2a2042" stroke="#b18cff" stroke-width=".7"/>
+    <text class="ttl" x="430" y="56" fill="#c9a9ff">snapshots</text>
+    <text class="lb2" x="430" y="80">id (PK) · project_id (FK)</text>
+    <text class="lb2" x="430" y="98">version (UQ with project)</text>
+    <text class="lb2" x="430" y="116">config_path · content_hash</text>
+    <text class="lb2" x="430" y="134">referenced_by_output</text>
+    <text class="lb2" x="430" y="152">created_at</text>
+
+    <rect x="750" y="40" width="230" height="150" rx="10" fill="#123139" stroke="#57c8e8" stroke-width=".7"/>
+    <text class="ttl" x="770" y="66" fill="#8fd8f0">outputs</text>
+    <text class="lb2" x="770" y="90">id (PK) · project_id (FK)</text>
+    <text class="lb2" x="770" y="108">snapshot_id (FK, RESTRICT)</text>
+    <text class="lb2" x="770" y="126">file_path · resolution · fps</text>
+    <text class="lb2" x="770" y="144">qc_pass · qc_report_path</text>
+    <text class="lb2" x="770" y="162">archived · created_at</text>
+
+    <rect x="410" y="230" width="230" height="130" rx="10" fill="#3a2a12" stroke="#f0a83c" stroke-width=".7"/>
+    <text class="ttl" x="430" y="256" fill="#f7c978">audit_log</text>
+    <text class="lb2" x="430" y="280">id (PK) · ts · actor</text>
+    <text class="lb2" x="430" y="298">action · target_type/id</text>
+    <text class="lb2" x="430" y="316">result(ok/denied/error)</text>
+    <text class="lb2" x="430" y="334">detail_json · confirm_token</text>
+
+    <rect x="40" y="250" width="220" height="110" rx="10" fill="#1c2836" stroke="#62758c" stroke-width=".7"/>
+    <text class="ttl" x="60" y="276">app_settings</text>
+    <text class="lb2" x="60" y="300">key (PK) · value_json</text>
+    <text class="lb2" x="60" y="318">updated_at</text>
+    <text class="lb2" x="60" y="340">keep_recent=20 · min_free_gb=40</text>
+
+    <rect x="750" y="240" width="230" height="120" rx="10" fill="#1c2836" stroke="#62758c" stroke-width=".7"/>
+    <text class="ttl" x="770" y="266">schema_version</text>
+    <text class="lb2" x="770" y="290">version (PK) · applied_at</text>
+    <text class="lb2" x="770" y="308">note</text>
+    <text class="lb2" x="770" y="336">WAL · foreign_keys=ON</text>
+
+    <path d="M260 90 L404 88" fill="none" stroke="#93a5ba" stroke-width="1.4" marker-end="url(#er)"/><text class="lb2" x="332" y="84" text-anchor="middle">1:N</text>
+    <path d="M640 90 L744 90" fill="none" stroke="#93a5ba" stroke-width="1.4" marker-end="url(#er)"/><text class="lb2" x="692" y="84" text-anchor="middle">1:N</text>
+    <path d="M260 175 C340 200 360 120 404 120" fill="none" stroke="#39d98a" stroke-width="1.2" stroke-dasharray="4 3" marker-end="url(#er)"/><text class="lb2" x="320" y="205">当前指针</text>
+    <path d="M525 170 L525 224" fill="none" stroke="#f0a83c" stroke-width="1.2" stroke-dasharray="4 3" marker-end="url(#er)"/><text class="lb2" x="540" y="200">高风险操作留痕</text>
+  </svg>
+  </div></div>
+  <div class="grid2">
+  <div class="card"><h2>生产真相文件（不在 SQLite）</h2><div class="body">
+  <pre><span class="c"># queue_state.json — 以 .tmp 原子替换写入</span>
+{
+  <span class="s">"episode_id"</span>: <span class="s">"kids_ep01"</span>,
+  <span class="s">"mold"</span>: <span class="s">"kids"</span>, <span class="s">"fps"</span>: 24,
+  <span class="s">"characters"</span>: { <span class="s">"duckling"</span>: {...} },
+  <span class="s">"shots"</span>: [{
+    <span class="s">"id"</span>: <span class="s">"shot_01"</span>,
+    <span class="s">"status"</span>: <span class="s">"done"</span>,
+    <span class="s">"output"</span>: <span class="s">"clips/shot_01.mp4"</span>,
+    <span class="s">"last_frame_png"</span>: <span class="s">"frames/shot_01_last.png"</span>,
+    <span class="s">"frames"</span>: 73, <span class="s">"elapsed_sec"</span>: 66.5
+  }]
+}</pre>
+  </div></div>
+  <div class="card"><h2>模型易错点</h2><div class="body">
+  <div class="lbl" style="line-height:2">
+    <span class="tag tg-w">注意</span> <b>characters</b> 在 episode.json 是 <b>list</b>，在 queue_state.json 是 <b>dict（id 为键）</b>——两个 Pydantic 模型不可混用。<br>
+    <span class="tag tg-r">红线</span> 成片 <b>snapshot_id</b> 用 ON DELETE RESTRICT：被引用快照物理不可删。<br>
+    <span class="tag tg-a">约束</span> mold 与 render_type 组合须匹配 MOLD_ROUTES 4 组合，否则导入拒绝。<br>
+    <span class="tag tg-c">帧档位</span> 目标帧 ∈ [49,73,97,121]，由 ceil((时长+0.4)×24) 算出。
+  </div>
+  </div></div>
+  </div>
+</section>
+
+<!-- ② 接口分组 -->
+<section class="panel" id="d2">
+  <div class="note">22 个端点分 7 组。统一响应包装 ok/data/error/request_id；高风险操作需 X-Confirm-Token；错误码按语义分支（详见 02 文档 §3）。</div>
+  <div class="card"><h2>接口分组与关键端点</h2><div class="body">
+  <table>
+    <tr><th>分组</th><th>前缀</th><th>关键端点</th><th>需求</th></tr>
+    <tr><td><span class="tag tg-a">项目</span></td><td>/api/projects</td><td>POST 新建 · GET 列表/详情 · import/export</td><td>FR-PROJ</td></tr>
+    <tr><td><span class="tag tg-a">剧本</span></td><td>/projects/{id}/script</td><td>POST :generate · PATCH 校订</td><td>FR-SCR</td></tr>
+    <tr><td><span class="tag tg-p">配置快照</span></td><td>/projects/{id}/config, /snapshots</td><td>POST :preview · :trial-render · snapshots CRUD/diff/rollback</td><td>FR-CFG</td></tr>
+    <tr><td><span class="tag tg-c">队列</span></td><td>/projects/{id}/queue</td><td>POST :start/:pause · GET 任务表 · shots/:rerun/:reset</td><td>FR-QUE</td></tr>
+    <tr><td><span class="tag tg-w">资产</span></td><td>/projects/{id}/assets</td><td>POST :generate · /{cid}:lock</td><td>FR-AST</td></tr>
+    <tr><td><span class="tag tg-a">成片</span></td><td>/api/outputs</td><td>GET 列表/compare/qc-report · POST :archive</td><td>FR-OUT</td></tr>
+    <tr><td><span class="tag tg-r">运维</span></td><td>/api/ops</td><td>health · resources · purge · logs · preflight · events(SSE)</td><td>FR-OPS</td></tr>
+  </table>
+  </div></div>
+  <div class="grid2">
+  <div class="card"><h2>错误码（节选）</h2><div class="body">
+  <table>
+    <tr><th>code</th><th>HTTP</th><th>含义</th></tr>
+    <tr><td class="lbm" style="color:#f0a83c">E_CONFIRM_REQUIRED</td><td>428</td><td>缺确认令牌</td></tr>
+    <tr><td class="lbm" style="color:#ff6b5e">E_QUEUE_BUSY</td><td>409</td><td>worker 已运行</td></tr>
+    <tr><td class="lbm" style="color:#ff6b5e">E_GATE_LLM_NOT_UNLOADED</td><td>422</td><td>/api/ps 非空</td></tr>
+    <tr><td class="lbm" style="color:#ff6b5e">E_GATE_PURGE_INCOMPLETE</td><td>422</td><td>/free 未成功</td></tr>
+    <tr><td class="lbm" style="color:#ff6b5e">E_QC_NOT_PASS</td><td>422</td><td>终检未过</td></tr>
+    <tr><td class="lbm" style="color:#ff6b5e">E_STATE_HALF_WRITE</td><td>500</td><td>state 半写</td></tr>
+  </table>
+  </div></div>
+  <div class="card"><h2>适配器复用映射</h2><div class="body">
+  <table>
+    <tr><th>适配器</th><th>现有代码</th><th>新增?</th></tr>
+    <tr><td>ComfyAdapter</td><td>comfyui_client.py</td><td><span class="tag tg-a">复用</span></td></tr>
+    <tr><td>TTSAdapter</td><td>audio_service.py</td><td><span class="tag tg-a">复用</span></td></tr>
+    <tr><td>WorkerAdapter</td><td>night_worker.py</td><td><span class="tag tg-p">包装</span></td></tr>
+    <tr><td>MoldRouter</td><td>mold_router.py</td><td><span class="tag tg-a">复用</span></td></tr>
+    <tr><td>LLMAdapter</td><td>—</td><td><span class="tag tg-w">新增</span></td></tr>
+    <tr><td>FsGuard</td><td>—</td><td><span class="tag tg-w">新增</span></td></tr>
+  </table>
+  </div></div>
+  </div>
+</section>
+
+<!-- ③ 单镜重跑时序 -->
+<section class="panel" id="d3">
+  <div class="note">核心技巧：把非目标镜全部标记 done（run_queue 会跳过），只让目标镜 pending，从而复用现有 dispatcher 不重写渲染逻辑；末帧从最近一个 done 且文件存在的上游镜接力。</div>
+  <div class="card"><h2>单镜重跑时序（trial 与正式共用）</h2><div class="body">
+  <svg viewBox="0 0 1000 470" xmlns="http://www.w3.org/2000/svg">
+    <defs><marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M2 1L8 5L2 9" fill="none" stroke="#93a5ba" stroke-width="1.4" stroke-linecap="round"/></marker></defs>
+    <g><rect x="30" y="30" width="150" height="40" rx="7" fill="#12362a" stroke="#39d98a" stroke-width=".5"/><text class="ttl" x="105" y="55" text-anchor="middle">前端 UI</text></g>
+    <g><rect x="230" y="30" width="160" height="40" rx="7" fill="#12362a" stroke="#39d98a" stroke-width=".5"/><text class="ttl" x="310" y="55" text-anchor="middle">Admin API</text></g>
+    <g><rect x="440" y="30" width="160" height="40" rx="7" fill="#2a2042" stroke="#b18cff" stroke-width=".5"/><text class="ttl" x="520" y="55" text-anchor="middle">RerunService</text></g>
+    <g><rect x="650" y="30" width="180" height="40" rx="7" fill="#3a2a12" stroke="#f0a83c" stroke-width=".5"/><text class="ttl" x="740" y="55" text-anchor="middle">night_worker 短进程</text></g>
+    <g><rect x="880" y="30" width="100" height="40" rx="7" fill="#123139" stroke="#57c8e8" stroke-width=".5"/><text class="ttl" x="930" y="55" text-anchor="middle">磁盘</text></g>
+    <path d="M105 70 L105 440 M310 70 L310 440 M520 70 L520 440 M740 70 L740 440 M930 70 L930 440" fill="none" stroke="#31445a" stroke-width=".5" stroke-dasharray="4 4"/>
+
+    <path d="M180 105 L224 105" fill="none" stroke="#93a5ba" stroke-width="1.4" marker-end="url(#ar3)"/><text class="lb2" x="202" y="98" text-anchor="middle">rerun</text>
+    <path d="M390 130 L514 130" fill="none" stroke="#93a5ba" stroke-width="1.4" marker-end="url(#ar3)"/><text class="lb2" x="452" y="123" text-anchor="middle">持互斥锁 C-02</text>
+    <path d="M520 155 L520 180" fill="none" stroke="#b18cff" stroke-width="1.4" marker-end="url(#ar3)"/>
+    <rect x="380" y="182" width="290" height="86" rx="8" fill="#2a2042" stroke="#b18cff" stroke-width=".5"/>
+    <text class="lb2" x="395" y="202">build_rerun_state(sid, trial):</text>
+    <text class="lb2" x="395" y="220">· 非目标镜 → status=done</text>
+    <text class="lb2" x="395" y="238">· 目标镜 → pending, 清 last_error</text>
+    <text class="lb2" x="395" y="256">· trial → output_dir=trials/</text>
+
+    <path d="M520 268 L520 292" fill="none" stroke="#b18cff" stroke-width="1.4" marker-end="url(#ar3)"/>
+    <rect x="380" y="294" width="290" height="66" rx="8" fill="#103228" stroke="#39d98a" stroke-width=".5"/>
+    <text class="lb2" x="395" y="314">resolve_last_frame: 找目标之前最近</text>
+    <text class="lb2" x="395" y="332">done + last_frame_png 存在的镜</text>
+    <text class="lb2" x="395" y="350">→ 作为 ref_paths 末项接力</text>
+
+    <path d="M670 327 L744 327" fill="none" stroke="#93a5ba" stroke-width="1.4" marker-end="url(#ar3)"/><text class="lb2" x="707" y="320" text-anchor="middle">临时 state</text>
+    <rect x="650" y="366" width="180" height="52" rx="8" fill="#3a2a12" stroke="#f0a83c" stroke-width=".5"/>
+    <text class="lb2" x="740" y="386" text-anchor="middle">dispatch_shot → H3/Remotion</text>
+    <text class="lb2" x="740" y="404" text-anchor="middle">黑屏检测 · 帧对齐</text>
+
+    <path d="M740 418 L740 432 L930 432 L930 370" fill="none" stroke="#57c8e8" stroke-width="1.4" marker-end="url(#ar3)"/>
+    <text class="lb2" x="835" y="446" text-anchor="middle">clips/{sid}.mp4 或 trials/</text>
+    <path d="M930 300 L930 130 L310 130" fill="none" stroke="#57c8e8" stroke-width="1.3" stroke-dasharray="5 4" marker-end="url(#ar3)"/>
+    <text class="lb2" x="620" y="126" text-anchor="middle">merge 目标镜字段回主 state（.tmp 原子写）→ shot.done 事件</text>
+  </svg>
+  </div></div>
+  <div class="card"><h2>为什么这样设计</h2><div class="body">
+  <table>
+    <tr><th>约束</th><th>实现</th></tr>
+    <tr><td>不重写渲染逻辑（D-01）</td><td>直接调用 night_worker 的 run_queue / build_production_dispatcher</td></tr>
+    <tr><td>只跑目标镜（AC-14）</td><td>非目标镜置 done，run_queue 跳过；其余镜时间戳不变</td></tr>
+    <tr><td>不覆盖整片（AC-08）</td><td>trial 产物写 trials/；正式重跑只更新 clips/{sid}.mp4，不碰 final_1080p.mp4</td></tr>
+    <tr><td>并发=1（C-02）</td><td>共享 asyncio.Lock，与主队列互斥</td></tr>
+    <tr><td>断点可续（C-10）</td><td>临时 state 同样 .tmp 原子写，用完删除</td></tr>
+  </table>
+  </div></div>
+</section>
+
+<!-- ④ SSE -->
+<section class="panel" id="d4">
+  <div class="note">单向推送用 SSE，断线带 Last-Event-ID 从 500 条环形队列补发；15s 保活帧防代理超时。11 类事件覆盖队列、门禁、快照、成片、运维。</div>
+  <div class="card"><h2>事件流与订阅</h2><div class="body">
+  <svg viewBox="0 0 1000 260" xmlns="http://www.w3.org/2000/svg">
+    <defs><marker id="ar4" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M2 1L8 5L2 9" fill="none" stroke="#93a5ba" stroke-width="1.4" stroke-linecap="round"/></marker></defs>
+    <rect x="30" y="40" width="200" height="150" rx="10" fill="#2a2042" stroke="#b18cff" stroke-width=".6"/>
+    <text class="ttl" x="50" y="66" fill="#c9a9ff">领域层 / 适配器</text>
+    <text class="lb2" x="50" y="92">queue · gate · snapshot</text>
+    <text class="lb2" x="50" y="110">output · ops</text>
+    <text class="lbm" x="50" y="142" fill="#c9a9ff">EventBus.publish()</text>
+    <text class="lb2" x="50" y="168">环形队列 500 条</text>
+    <rect x="330" y="60" width="220" height="110" rx="10" fill="#12362a" stroke="#39d98a" stroke-width=".6"/>
+    <text class="ttl" x="350" y="86" fill="#7fe0aa">SSE 网关 /api/events</text>
+    <text class="lb2" x="350" y="112">每连接一个 asyncio task</text>
+    <text class="lb2" x="350" y="130">按 project_id 过滤</text>
+    <text class="lb2" x="350" y="148">Last-Event-ID 续传</text>
+    <rect x="660" y="60" width="200" height="110" rx="10" fill="#123139" stroke="#57c8e8" stroke-width=".6"/>
+    <text class="ttl" x="680" y="86" fill="#8fd8f0">前端 SPA</text>
+    <text class="lb2" x="680" y="112">EventSource 订阅</text>
+    <text class="lb2" x="680" y="130">Toast 通知</text>
+    <text class="lb2" x="680" y="148">队列/健康实时刷新</text>
+    <path d="M230 115 L324 115" fill="none" stroke="#93a5ba" stroke-width="1.5" marker-end="url(#ar4)"/>
+    <path d="M550 115 L654 115" fill="none" stroke="#93a5ba" stroke-width="1.5" marker-end="url(#ar4)"/>
+    <rect x="30" y="210" width="830" height="34" rx="7" fill="#1c2836" stroke="#62758c" stroke-width=".5"/>
+    <text class="lbm" x="45" y="232" fill="#93a5ba">帧格式：id: {seq} \n event: {type} \n data: {json} \n\n　保活：: keepalive （每 15s）</text>
+  </svg>
+  </div></div>
+  <div class="card"><h2>11 类事件</h2><div class="body">
+  <table>
+    <tr><th>event</th><th>触发</th><th>关键 data</th></tr>
+    <tr><td class="lbm" style="color:#39d98a">queue.progress</td><td>镜状态变更</td><td>shot_id, status, progress_pct</td></tr>
+    <tr><td class="lbm" style="color:#39d98a">shot.done</td><td>黑屏检测通过</td><td>output, elapsed_sec, last_frame_png</td></tr>
+    <tr><td class="lbm" style="color:#ff6b5e">shot.failed</td><td>重试超限</td><td>last_error, attempt</td></tr>
+    <tr><td class="lbm" style="color:#f0a83c">shot.retried</td><td>进入重试</td><td>attempt, reason</td></tr>
+    <tr><td class="lbm" style="color:#39d98a">stage.changed</td><td>阶段切换</td><td>from_stage, to_stage</td></tr>
+    <tr><td class="lbm" style="color:#ff6b5e">gate.blocked</td><td>门禁拦截</td><td>gate, code, reason</td></tr>
+    <tr><td class="lbm" style="color:#39d98a">gate.passed</td><td>门禁通过</td><td>gate, checked_at</td></tr>
+    <tr><td class="lbm" style="color:#b18cff">snapshot.created</td><td>保存快照</td><td>snapshot_id, version</td></tr>
+    <tr><td class="lbm" style="color:#57c8e8">output.archived</td><td>成片归档</td><td>output_id, archived</td></tr>
+    <tr><td class="lbm" style="color:#57c8e8">ops.health</td><td>健康巡检</td><td>service, status, latency_ms</td></tr>
+    <tr><td class="lbm" style="color:#f0a83c">ops.purge</td><td>清场完成</td><td>pass, mem_after_gb</td></tr>
+  </table>
+  </div></div>
+</section>
+
+<!-- ⑤ 前端路由 -->
+<section class="panel" id="d5">
+  <div class="note">Hash 路由，静态托管无需服务端 rewrite。9 个页面与原型一一对应；共享组件统一处理高风险确认、未保存提示与错误映射。</div>
+  <div class="grid2">
+  <div class="card"><h2>路由树</h2><div class="body">
+  <pre><span class="k">#/</span>                    总览
+<span class="k">#/projects</span>             项目列表 + 新建向导
+<span class="k">#/projects/:id</span>         项目详情（阶段步进/分镜表/快照时间线）
+ <span class="c">├─</span> <span class="k">/config</span>       配置模板台（表单/预览/试渲染/快照）
+ <span class="c">└─</span> <span class="k">/queue</span>        渲染队列（控制/进度/state/重试）
+<span class="k">#/assets</span>              资产库（角色画廊/锁定/权重占用）
+<span class="k">#/outputs</span>             成片库（网格/QC徽章/对比/报告）
+<span class="k">#/ops</span>                 系统运维（健康/水位/清场/日志）
+<span class="k">#/settings</span>            系统设置（路径端口/保留/备份）</pre>
+  </div></div>
+  <div class="card"><h2>共享组件与状态</h2><div class="body">
+  <div class="lbl" style="line-height:2">
+    <span class="tag tg-a">Shell</span> 侧边导航 + 顶栏 + SSE 连接灯<br>
+    <span class="tag tg-r">ConfirmDialog</span> 高风险操作 → X-Confirm-Token<br>
+    <span class="tag tg-w">DirtyGuard</span> 未保存改动提示（BR-028）<br>
+    <span class="tag tg-c">ErrorBoundary</span> 按 error.code 映射友好提示<br>
+    <span class="tag tg-p">Toast</span> SSE 事件驱动通知<br><br>
+    <b>状态来源</b>：项目/详情=REST；队列/健康=SSE 实时；表单=本地草稿；SSE 断线降级轮询 5s（仅兜底）。
+  </div>
+  </div></div>
+  </div>
+  <div class="card"><h2>四阶段门禁 FSM 速查</h2><div class="body">
+  <svg viewBox="0 0 1000 200" xmlns="http://www.w3.org/2000/svg">
+    <defs><marker id="ar5" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M2 1L8 5L2 9" fill="none" stroke="#93a5ba" stroke-width="1.4" stroke-linecap="round"/></marker></defs>
+    <rect x="40" y="40" width="180" height="54" rx="8" fill="#12362a" stroke="#39d98a" stroke-width=".6"/><text class="ttl" x="130" y="62" text-anchor="middle">1 剧本</text><text class="lb2" x="130" y="82" text-anchor="middle">LLM → episode.json</text>
+    <rect x="300" y="40" width="180" height="54" rx="8" fill="#12362a" stroke="#39d98a" stroke-width=".6"/><text class="ttl" x="390" y="62" text-anchor="middle">2 资产锁定</text><text class="lb2" x="390" y="82" text-anchor="middle">生图 · 筛选 · 锁定</text>
+    <rect x="560" y="40" width="180" height="54" rx="8" fill="#12362a" stroke="#39d98a" stroke-width=".6"/><text class="ttl" x="650" y="62" text-anchor="middle">3 渲染队列</text><text class="lb2" x="650" y="82" text-anchor="middle">H3/Remotion · 串行1</text>
+    <rect x="820" y="40" width="150" height="54" rx="8" fill="#12362a" stroke="#39d98a" stroke-width=".6"/><text class="ttl" x="895" y="62" text-anchor="middle">4 成片</text><text class="lb2" x="895" y="82" text-anchor="middle">超分 · 混音 · 终检</text>
+    <path d="M220 67 L294 67 M480 67 L554 67 M740 67 L814 67" fill="none" stroke="#93a5ba" stroke-width="1.4" marker-end="url(#ar5)"/>
+    <rect x="230" y="115" width="170" height="30" rx="6" fill="#103228" stroke="#39d98a" stroke-width=".5"/><text class="lbm" x="315" y="135" text-anchor="middle" fill="#7fe0aa">G1 /api/ps 空</text>
+    <rect x="490" y="115" width="170" height="30" rx="6" fill="#103228" stroke="#39d98a" stroke-width=".5"/><text class="lbm" x="575" y="135" text-anchor="middle" fill="#7fe0aa">G2 /free + 内存40G</text>
+    <rect x="740" y="115" width="230" height="30" rx="6" fill="#103228" stroke="#39d98a" stroke-width=".5"/><text class="lbm" x="855" y="135" text-anchor="middle" fill="#7fe0aa">G3 全 done + 零黑屏</text>
+    <text class="lb2" x="40" y="175">science 模具建项时 stage 初始化为 2，跳过 G1/G2 直达渲染（BR-016）；禁止跳级，失败写 stage_gate_result 并发 gate.blocked。</text>
+  </svg>
+  </div></div>
+</section>
+
+<!-- ⑥ 文档索引 -->
+<section class="panel" id="d6">
+  <div class="note">详细设计交付 3 份文档 + 本图页；与概要设计、需求基线的全部文档一并索引。所有文件在 output/admin-platform-design/ 下。</div>
+  <div class="doc-grid">
+    <a class="doc" href="01-数据层详细设计.md"><span class="k">LLD · 01 DATA</span><h3>数据层详细设计</h3><p>6 张表完整 DDL + WAL 配置、Pydantic 字段级模型、审计动作码、数据一致性规则、追踪矩阵。</p></a>
+    <a class="doc" href="02-接口与适配器.md"><span class="k">LLD · 02 API</span><h3>接口与适配器</h3><p>22 端点字段级契约、19 条统一错误码、11 类 SSE 事件、6 类适配器签名与错误语义。</p></a>
+    <a class="doc" href="03-前端与关键算法.md"><span class="k">LLD · 03 ALGO</span><h3>前端与关键算法</h3><p>9 页路由树、单镜重跑临时 state 与末帧解析、FSM 状态表、快照 diff 算法。</p></a>
+    <a class="doc" href="详细设计图.html"><span class="k">LLD · VISUAL</span><h3>详细设计图（本页）</h3><p>ER 图、接口分组、单镜重跑时序、SSE 事件流、前端路由树与门禁 FSM。</p></a>
+    <a class="doc" href="../HLD-概要设计.md"><span class="k">HLD v1.0</span><h3>概要设计</h3><p>五层架构、进程端口、接口边界、数据架构、7 项关键技术方案。</p></a>
+    <a class="doc" href="../技术选型.md"><span class="k">SELECTION v1.0</span><h3>技术选型</h3><p>11 项选型候选对比打分、结论与回退路径、依赖清单与技术风险。</p></a>
+    <a class="doc" href="../架构图.html"><span class="k">HLD · VISUAL</span><h3>概要架构图</h3><p>6 张概要视图：分层、部署、模块依赖、数据流、技术栈、索引。</p></a>
+    <a class="doc" href="../../requirements/PRD-SRS.md"><span class="k">SRS v1.0</span><h3>PRD / SRS</h3><p>需求基线：28 条业务规则、31 条功能需求、24 项验收标准。</p></a>
+    <a class="doc" href="实测报告.md"><span class="k">VERIFICATION · 实测</span><h3>真机实测报告</h3><p>11 项实测（8 PASS / 3 PARTIAL / 0 FAIL）+ FIX-01~04 设计修正 + 实施前准备清单。</p></a>
+    <a class="doc" href="../../index.html"><span class="k">PROTOTYPE v1.0</span><h3>页面原型</h3><p>9 页终端风高保真原型。</p></a>
+  </div>
+</section>
+
+</main>
+<script>
+document.querySelectorAll('.tab').forEach(function(t){
+  t.addEventListener('click',function(){
+    document.querySelectorAll('.tab').forEach(function(x){x.classList.remove('active')});
+    document.querySelectorAll('.panel').forEach(function(x){x.classList.remove('active')});
+    t.classList.add('active');
+    document.getElementById(t.dataset.p).classList.add('active');
+  });
+});
+</script>
+</body>
+</html>

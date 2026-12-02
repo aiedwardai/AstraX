@@ -20,9 +20,12 @@
 | **1. 结构设计规划** | [01-ARCHITECTURE-DESIGN.md](./docs/01-ARCHITECTURE-DESIGN.md) | 业务模具抽象（科普/漫剧/少儿）、总体架构、四阶段解耦与目录/空间规划 |
 | **2. 一级规划与实施** | [02-IMPLEMENTATION-PLAN.md](./docs/02-IMPLEMENTATION-PLAN.md) | M1–M5 一级路线图、编译/去重/二开/TTS/Remotion/夜间队列分步实施 SOP |
 | **3. 检查验收标准** | [03-ACCEPTANCE-CHECKLIST.md](./docs/03-ACCEPTANCE-CHECKLIST.md) | M1–M5“一票否决”验收红线、验收命令清单、可勾选检查表与本机实测记录表 |
-| **4. 问题复盘与避坑** | [04-TROUBLESHOOTING-AND-LESSONS.md](./docs/04-TROUBLESHOOTING-AND-LESSONS.md) | 内存 OOM、黑屏假成功、权重去重、macOS CoreText 字体、软链接段错误等 16 类实战避坑经验 |
+| **4. 问题复盘与避坑** | [04-TROUBLESHOOTING-AND-LESSONS.md](./docs/04-TROUBLESHOOTING-AND-LESSONS.md) | 内存 OOM、黑屏假成功、权重去重、macOS CoreText 字体、软链接段错误等 21 类实战避坑经验（含实施期新增 5 项） |
+| **5. 研发流程与交付物对照** | [05-研发流程与交付物对照表.md](./docs/05-研发流程与交付物对照表.md) | 通用 7 阶段研发流程 × 本项目交付物映射（34 项，齐备率 ~74%）；瀑布/敏捷/硬件三种模式裁剪建议 |
+| **6. 本机离线控制台** | [admin-platform/README.md](./admin-platform/README.md) | FastAPI + Vite 9 页工作台；一键重跑、队列编排、备份恢复、快照清理、预览缓存；25 项 HTTP 冒烟全 PASS |
+| **7. 流程合规性检查** | [06-流程合规性检查报告.md](./docs/06-流程合规性检查报告.md) | 依据 7 阶段流程核验 22 份文档 + 36 端点；9 项发现（5 项已修正、4 项待决策） |
 
-另附：[GitLab 技术文章写作指南与模板](./docs/GITLAB_ARTICLE_GUIDE.md)
+另附：[GitLab 技术文章写作指南与模板](./docs/GITLAB_ARTICLE_GUIDE.md) · [遗留问题闭环与缺陷复盘](./admin-platform/tests/遗留问题闭环与缺陷复盘.md) · [后台管理平台设计全链路](./output/admin-platform-design/DESIGN.md)
 
 ---
 
@@ -67,6 +70,7 @@ aividfactory/
 │   └── workflow_mapping.example.json      # ComfyUI Wild H3 节点映射模板
 ├── docs/
 │   ├── USER-MANUAL.md                     # 从头到尾使用手册（端到端操作指南）
+│   ├── MAINTENANCE-MANUAL.md              # 系统维护手册（巡检、清理、升级与故障 SOP）
 │   ├── 01-ARCHITECTURE-DESIGN.md          # 模块 1：结构设计规划
 │   ├── 02-IMPLEMENTATION-PLAN.md          # 模块 2：一级规划与实施手册
 │   ├── 03-ACCEPTANCE-CHECKLIST.md         # 模块 3：检查验收文档

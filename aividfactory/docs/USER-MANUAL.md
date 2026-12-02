@@ -10,11 +10,12 @@
 1. [硬件、磁盘与端口规划](#1-硬件磁盘与端口规划)
 2. [从零环境准备与安装（M1–M5 全量装配）](#2-从零环境准备与安装m1m5-全量装配)
 3. [日常启停与服务健康检查](#3-日常启停与服务健康检查)
-4. [实战操作一：Web 工作台全流程出片（少儿动画 / 漫剧）](#4-实战操作一web-工作台全流程出片少儿动画--漫剧)
-5. [实战操作二：CLI 夜间自动队列与 Remotion 科普混剪](#5-实战操作二cli-夜间自动队列与-remotion-科普混剪)
-6. [实战操作三：M4 本地配音、2x 动漫超分与 1080p 混音压制](#6-实战操作三m4-本地配音2x-动漫超分与-1080p-混音压制)
-7. [实测性能基准速查（Apple M5 Max + 64GB）](#7-实测性能基准速查apple-m5-max--64gb)
-8. [常见故障快速排查](#8-常见故障快速排查)
+4. [日常生产全流程（三阶段串行 SOP）](#4-日常生产全流程三阶段串行-sop)
+5. [实战操作一：Web 工作台全流程出片（少儿动画 / 漫剧）](#5-实战操作一web-工作台全流程出片少儿动画--漫剧)
+6. [实战操作二：CLI 夜间自动队列与 Remotion 科普混剪](#6-实战操作二cli-夜间自动队列与-remotion-科普混剪)
+7. [实战操作三：M4 本地配音、2x 动漫超分与 1080p 混音压制](#7-实战操作三m4-本地配音2x-动漫超分与-1080p-混音压制)
+8. [实测性能基准速查（Apple M5 Max + 64GB）](#8-实测性能基准速查apple-m5-max--64gb)
+9. [常见故障快速排查](#9-常见故障快速排查)
 
 ---
 
@@ -263,7 +264,114 @@ done
 
 ---
 
-## 4. 实战操作一：Web 工作台全流程出片（少儿动画 / 漫剧）
+## 4. 日常生产全流程（三阶段串行 SOP）
+
+在 **64GB 统一内存**约束下，`Ollama qwen3:14b`（`9.3 GB`）、`Z-Image-Turbo BF16`（`~20.7 GB`）、`MiniMax-H3`（33B，峰值 footprint `~19.6–21.3 GiB`）与 `Qwen3-TTS`（`2.50 GB`）**不能同时常驻内存**。日常出片必须严格按 **“加载 ➔ 产出 ➔ 显式卸载清场 ➔ 下一阶段”** 三阶段串行推进，保持全流程 `0 swaps` 与 `MAX_VIDEO_CONCURRENCY=1`：
+
+```text
+[阶段 1: 剧本生成] Ollama qwen3:14b ──(keep_alive: 0 卸载)──▶
+[阶段 2: 阶段 A 生图筛选] ComfyUI Z-Image-Turbo + 人工筛选重绘 ──(POST /free 清场)──▶
+[阶段 3: 无人值守队列] caffeinate -i -m + night_worker.py (TTS对齐 + H3/Remotion + 黑屏检测) ──▶
+[次日收尾] upscale_realesrgan.sh 2x 超分 + master_render.sh 混音字幕压制
+```
+
+### 4.0 开工前巡检（约 1 分钟）
+
+确认磁盘可用缓冲空间（建议 `≥ 40 GB`）及内存基线正常，并确保 5 个本地服务（见 [§3.2](#32-一键检查所有服务是否健康)）全部返回 `HTTP 200`：
+
+```bash
+df -h ~
+vm_stat | awk '/Pages free|Pages inactive/ {gsub(/\./,"",$NF); sum+=$NF} END {printf "Available (free+inactive): %.2f GB\n", sum*16384/1073741824}'
+```
+
+### 4.1 阶段 1：剧本生成 + LLM 强制卸载
+
+1. **选择模具并生成分镜脚本**：
+   - 在 Web 工作台（`http://127.0.0.1:3000`）新建项目并选择业务模具（`kids` 少儿动画 / `drama` 漫剧 / `science` 科普混剪），提交故事文本后后端通过 `http://127.0.0.1:11434/v1` 调用本地 `qwen3:14b`（耗时约 `9.4s–24.7s`），抽取出角色设定、场景列表及逐镜 `prompt` / `dialogue`（后端 `LLMAdapter.chat` 会自动剥离 `<think>...</think>` 思维标签）。
+   - 若直接走 CLI 夜间队列，按 [episode.example.json](../config/episode.example.json) 结构准备 `episode.json`（含 `episode_id`、`mold`、`fps`、`characters[].voice_id`、`characters[].ref_images` 及每镜 `id`、`render_type`、`character_ids`、`prompt`、`dialogue`、`seed`、`chain_prev_frame`）。
+2. **强制秒级卸载 LLM（释放 `~9.3 GB`）**：
+   Ollama 默认推理完后继续驻留内存，进入生图前**必须**显式发送 `keep_alive: 0` 卸载并核验：
+
+```bash
+curl -s http://127.0.0.1:11434/api/generate \
+  -H "Content-Type: application/json" \
+  -d '{"model":"qwen3:14b","keep_alive":0}' >/dev/null
+
+# 核验当前无驻留模型（输出 models 列表应为空）
+curl -s http://127.0.0.1:11434/api/ps
+```
+
+### 4.2 阶段 2：阶段 A 生图筛选 + `POST /free` 清场
+
+本阶段是全天唯一需要 **白天 5–10 分钟人工把关** 的卡点，先锁定角色视觉资产再消耗视频算力：
+
+1. **批量生成角色定妆照与首帧**：
+   ComfyUI 调用本地原生 `Z-Image-Turbo BF16`（`z_image_t2i` / `z_image_i2i`，冷启 `30.1s–36.3s` / 热启 `10.0s/张`）生成主角正视图、侧视图/全身照。
+2. **人工筛选与单角局部重绘**：
+   肉眼核对每张角色定妆照的服饰、五官与画风；若单张崩坏，仅针对该角色触发**局部重绘**，保持其余已锁定角色不变。确认无误后将最终参考图路径写入项目资产或 `episode.json` 的 `characters[].ref_images`。
+3. **阶段切换强制清场（释放 `~20.7 GB` 生图缓存）**：
+   进入视频生成前，**必须**清空 ComfyUI 中驻留的生图模型权重与显存缓存（对应 [comfyui_client.py](../src/aividfactory/comfyui_client.py#L71-L80) 中的 `comfy_free_memory()`）：
+
+```bash
+# 方式 A：直接调用 ComfyUI 原生 /free 接口（CLI 生产必做）
+curl -sf -X POST http://127.0.0.1:8188/free \
+  -H "Content-Type: application/json" \
+  -d '{"unload_models": true, "free_memory": true}'
+sleep 3
+
+# 方式 B：若通过 LumenX Web 工作台推进，调用后端聚合接口一次性卸载 Ollama + ComfyUI
+# curl -X POST "http://127.0.0.1:${API_PORT:-8000}/projects/<你的_project_id>/stage-purge"
+# 预期返回：{"ollama_unloaded": true, "comfyui_freed": true}
+```
+
+清场后建议用 `vm_stat` 复核可用内存已回落至基线（偏差 `±3 GB` 内），再启动阶段 3。
+
+### 4.3 阶段 3：`caffeinate -i -m` 启动 `night_worker.py` 无人值守队列
+
+1. **核对节点映射配置**：确认 `workflow_mapping.json`（参考 [workflow_mapping.example.json](../config/workflow_mapping.example.json)）中的 `video_fasth3` / `video_ref2va` 工作流文件路径与 `node_map`（`prompt_node_id`、`frames_node_id` 或 `seconds_node_id`、`seed_node_id`、`ref_image_node_ids`）与 ComfyUI 导出的 API JSON 一致。
+2. **挂载防休眠启动夜间队列**（`caffeinate -i` 禁止系统空闲休眠，`-m` 禁止磁盘休眠）：
+
+```bash
+cd /path/to/aividfactory
+mkdir -p ./logs ./output
+
+caffeinate -i -m env PYTHONPATH=src \
+  ~/ai-video-factory/ComfyUI/.venv/bin/python -m aividfactory.night_worker \
+  --episode ~/ai-video-factory/logs/my_episode.json \
+  --state ~/ai-video-factory/logs/queue_state.json \
+  --mapping ~/ai-video-factory/workflows/workflow_mapping.json \
+  --comfy-url http://127.0.0.1:8188 \
+  --tts-url http://127.0.0.1:8020/synthesize \
+  --remotion-dir ~/ai-video-factory/remotion-mg \
+  --output-dir ~/ai-video-factory/logs/out_batch \
+  --max-retries 2 \
+  2>&1 | tee -a "./logs/night_$(date +%F).log"
+```
+
+3. **`night_worker.py` 内部自动流水线**：
+   - **断点状态加载**：若 `--state` 不存在，调用 `init_queue_state_from_episode()` 初始化 `queue_state.json`；若已存在则跳过全部 `status == "done"` 镜头，并从已完成镜头恢复最新的 `last_frame_png`，确保末帧接力不断链。
+   - **三模具分流路由**（[mold_router.py](../src/aividfactory/mold_router.py)）：
+     - `("science", "motion_graphic")` ➔ `npx remotion render`（`24fps` 直出 1080p，自动附加本机 Google Chrome `--browser-executable` 实现离线渲染）；
+     - `("science", "h3_video")` ➔ ComfyUI `video_fasth3`（4 步蒸馏）；
+     - `("drama" | "kids", "h3_ref2va")` ➔ ComfyUI `video_ref2va`（双参考图接力）。
+   - **干声合成与帧档位对齐**（传入 `--tts-url` 且镜头含 `dialogue` 时，见 [audio_service.py](../src/aividfactory/audio_service.py)）：按角色 `voice_id` 调用本地 TTS 存为 `audio/<sid>.wav`，通过 `ffprobe` 测得时长 `audio_sec` 后按 `ceil((audio_sec + 0.4) * fps)` 向上对齐到 H3 合法帧档位 **`[49, 73, 97, 121]`**（保障 `0.2s–0.8s` 自然呼吸留白）。
+   - **多图上传与末帧接力**（[comfyui_client.py](../src/aividfactory/comfyui_client.py)）：`video_ref2va` 收集 `character_ids` 参考图；若 `chain_prev_frame: true` 且已有上一镜末帧则追加其后，取前 2 张（不足 2 张自动复制补齐）通过 `/upload/image` 上传并提交 `/prompt`，每 `2.0s` 轮询 `/history/{prompt_id}` 直到完成并下载至 `clips/<sid>.mp4`，随后用 `ffmpeg -sseof -0.1` 提取末帧存至 `frames/<sid>_last.png`。
+   - **黑屏拦截与异常隔离重试**：每条产出立刻执行 `is_black_video()`（`ffmpeg blackdetect=d=1.5:pix_th=0.10`）；若命中黑屏或运行异常，自动调用 `POST /free` 清场后重试（默认最多 2 次）；超限则标记 `status: "failed"` 并记录 `last_error` 后跳过，**绝不阻塞后续队列**。每镜变更均经 `.tmp` 原子替换写入 `queue_state.json`。
+
+### 4.4 次日收尾与成片验收
+
+1. **检查队列报告与补跑失败镜头**：
+   ```bash
+   tail -n 50 "./logs/night_$(date +%F).log"
+   ```
+   若个别镜头为 `failed`，备份 `queue_state.json` 并排查 `last_error` 后将该镜 `"status"` 改回 `"pending"`（确认前一镜 `last_frame_png` 仍在），原样重跑启动命令即可仅补跑未完成镜头。
+2. **2x 超分与三轨混音压制**：
+   对 H3 产出的 480p 切片执行 [upscale_realesrgan.sh](../scripts/upscale_realesrgan.sh)（Remotion 卡片原生 1080p 跳过此步），再经 [master_render.sh](../scripts/master_render.sh) 混音压制并做响度/零黑屏终检（详见 [§7.2](#72-real-esrgan-2x-动漫写实超分) 与 [§7.3](#73-三轨混音响度均衡与硬件压制成片)）。
+3. **清理红线**：成片终检通过前，**切勿删除 `frames/*_last.png`、`clips/*.mp4` 与 `queue_state.json`**，以免断链无法续传。
+
+---
+
+## 5. 实战操作一：Web 工作台全流程出片（少儿动画 / 漫剧）
 
 适用于 **模具 C（少儿动画 `kids`）** 与 **模具 B（漫剧 `drama`）**，标准工作流遵循 **"白天 5–10 分钟人工把关（阶段 A）➔ 一键清场（`/stage-purge`）➔ 全自动视频切片生成（阶段 B）"**：
 
@@ -293,7 +401,7 @@ curl -X POST "http://127.0.0.1:${API_PORT:-8000}/projects/<你的_project_id>/st
 
 ---
 
-## 5. 实战操作二：CLI 夜间自动队列与 Remotion 科普混剪
+## 6. 实战操作二：CLI 夜间自动队列与 Remotion 科普混剪
 
 适用于 **模具 A（科普动静 4:6 混剪 `science`）**，或需要整夜连续产出的长批处理任务（24 镜 / 2 分钟以上成片量）。
 
@@ -328,9 +436,9 @@ caffeinate -i -m env PYTHONPATH=src \
 
 ---
 
-## 6. 实战操作三：M4 本地配音、2x 动漫超分与 1080p 混音压制
+## 7. 实战操作三：M4 本地配音、2x 动漫超分与 1080p 混音压制
 
-### 6.1 本地 TTS 配音与帧数档位对齐
+### 7.1 本地 TTS 配音与帧数档位对齐
 
 当需要确保角色配音说完后保留 `0.2s–0.8s` 自然呼吸感时，先合成干声再反推 H3 生成帧数（合法档位 `[49, 73, 97, 121]`）：
 
@@ -346,7 +454,7 @@ info = synthesize_and_align(
 # 返回例：{'wav_path': 'line_01.wav', 'audio_sec': 3.52, 'target_frames': 97}
 ```
 
-### 6.2 Real-ESRGAN 2x 动漫/写实超分
+### 7.2 Real-ESRGAN 2x 动漫/写实超分
 
 使用 [upscale_realesrgan.sh](../scripts/upscale_realesrgan.sh) 将原生 `768×448` 切片超分并对齐到 `1920×1080 / 24fps`：
 
@@ -358,7 +466,7 @@ info = synthesize_and_align(
 ./scripts/upscale_realesrgan.sh clip_480p.mp4 clip_1080p.mp4 realesrgan-x4plus 2
 ```
 
-### 6.3 三轨混音、响度均衡与硬件压制成片
+### 7.3 三轨混音、响度均衡与硬件压制成片
 
 准备好拼接后的 1080p 无配音视频、对白音轨 `tts.wav`、背景音乐 `bgm.mp3` 与 `STHeiti` 字体风格的 ASS 字幕文件 `subtitles.ass` 后，执行 [master_render.sh](../scripts/master_render.sh)：
 
@@ -372,7 +480,7 @@ ffmpeg -i final_1080p.mp4 -vf "blackdetect=d=1.5:pix_th=0.10" -an -f null -
 
 ---
 
-## 7. 实测性能基准速查（Apple M5 Max + 64GB）
+## 8. 实测性能基准速查（Apple M5 Max + 64GB）
 
 以下数据均来自本机实测验收结果（详见 [03. 检查验收文档](./03-ACCEPTANCE-CHECKLIST.md)）：
 
@@ -390,7 +498,7 @@ ffmpeg -i final_1080p.mp4 -vf "blackdetect=d=1.5:pix_th=0.10" -an -f null -
 
 ---
 
-## 8. 常见故障快速排查
+## 9. 常见故障快速排查
 
 | 故障现象 | 常见原因 | 解决方案 |
 | :--- | :--- | :--- |

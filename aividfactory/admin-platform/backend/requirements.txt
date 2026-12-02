@@ -1,0 +1,10 @@
+# AIVidFactory Admin Platform · backend dependencies
+# 实测 2026-12-02：pydantic 2.14.2 / requests 2.34.2 已装；以下为需新增安装项。
+# 建议独立于现有 :8000 后端的 venv，避免依赖冲突（技术风险 TS-01）。
+fastapi>=0.110.0
+uvicorn[standard]>=0.27.0
+pydantic>=2.6.0
+requests>=2.31.0
+
+# 测试（实测缺失，实施阶段安装）
+pytest>=8.0.0

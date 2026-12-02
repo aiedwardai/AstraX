@@ -12,6 +12,7 @@
 ## Documentation Structure
 
 0. **[USER-MANUAL.md](./docs/USER-MANUAL.md)** — Complete end-to-end user manual (setup, service startup, Workbench UI, CLI overnight batch queue, TTS/upscaling, and troubleshooting).
+0+. **[MAINTENANCE-MANUAL.md](./docs/MAINTENANCE-MANUAL.md)** — System maintenance manual (health checks, memory/disk/symlink maintenance, queue state recovery, upgrades, and emergency SOPs).
 1. **[01-ARCHITECTURE-DESIGN.md](./docs/01-ARCHITECTURE-DESIGN.md)** — Structural design plan, three-mold abstraction (`science` / `drama` / `kids`), system topology, four-stage decoupling, and storage budget.
 2. **[02-IMPLEMENTATION-PLAN.md](./docs/02-IMPLEMENTATION-PLAN.md)** — Master M1–M5 roadmap and step-by-step implementation SOP.
 3. **[03-ACCEPTANCE-CHECKLIST.md](./docs/03-ACCEPTANCE-CHECKLIST.md)** — Hard DoD gates, verification commands/scripts, interactive checklists, and Apple M5 Max + 64GB observed benchmark log.
